@@ -116,6 +116,14 @@ body.dark .app-nav{border-top-color:#1e293b}
   .app-nav .nav-icon{width:32px;height:32px;font-size:16px;flex-shrink:0}
   .app-nav .nav-item span{margin-top:0 !important;font-size:13px}
 }
+
+/* v2: scrollbare Navigation auf dem Handy */
+@media (max-width:767px){
+  .app-nav{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;gap:2px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .app-nav::-webkit-scrollbar{display:none}
+  .app-nav .nav-item{flex:0 0 auto;min-width:64px}
+}
+@media (min-width:768px){ .app-nav{overflow-y:auto} .app-nav::-webkit-scrollbar{display:none} }
 </style>
 </head>
 <body>
@@ -768,7 +776,6 @@ var UNI_SECTIONS = [
 // ==================== DOM HELPERS ====================
 function mk(html) { var d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild||d; }
 function go(page,extra){ S.page=page; if(extra){for(var k in extra)S[k]=extra[k];} render(); }
-function setTab(t){ if(isDemo()&&t==='quiz'){ promptSignup(); return; } S.tab=t; render(); }
 function captureFocus(){
   var el=document.activeElement;
   if(el&&el.id&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){
@@ -906,7 +913,7 @@ function buildLanding(){
   var ctaRow=mk('<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:60px"></div>');
   var c1=document.createElement('button');c1.className='btn-blue';c1.style.cssText='font-size:16px;padding:15px 32px;background:#fff;color:#1d4ed8';c1.textContent='✨ Kostenlos starten';c1.onclick=function(){go('auth');};
   var c2=document.createElement('button');c2.style.cssText='padding:15px 32px;background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:12px;font-size:16px;font-weight:700;cursor:pointer';c2.textContent='▶ Demo ansehen';c2.onclick=function(){S.user={name:'Demo Student',email:'demo@abitur.de',bundesland:'Nordrhein-Westfalen',premium:false,demo:true};go('main');};
-  ctaRow.appendChild(c1);ctaRow.appendChild(c2);hero.appendChild(ctaRow);
+  var c3=document.createElement('button');c3.style.cssText='padding:15px 32px;background:#10b981;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer';c3.textContent='📊 Abi-Rechner gratis (ohne Konto)';c3.onclick=function(){startGuestCalc();};ctaRow.appendChild(c3);ctaRow.appendChild(c1);ctaRow.appendChild(c2);hero.appendChild(ctaRow);
   var st=mk('<div style="display:flex;gap:40px;flex-wrap:wrap;justify-content:center"></div>');
   [['15 Fächer','mit echtem Inhalt'],['16','Bundesländer'],['40+','Lernkarten'],['Block I+II','Korrekte Formel']].forEach(function(s){st.appendChild(mk('<div style="text-align:center"><div style="font-size:26px;font-weight:900">'+s[0]+'</div><div style="font-size:12px;opacity:.75;margin-top:2px">'+s[1]+'</div></div>'));});
   hero.appendChild(st);wrap.appendChild(hero);
@@ -1114,12 +1121,12 @@ function buildMain(){
   var bg=S.dark?'#0f172a':'#f8fafc';
   var wrap=document.createElement('div');wrap.className='app-shell';wrap.style.cssText='background:'+bg;
   var tb=document.createElement('div');tb.className='app-topbar';tb.style.cssText='background:'+bg;
-  var titles={home:'🏠 Dashboard',calc:'📊 Abi-Rechner',subs:'📚 Fächer',quiz:'✏️ Üben',cards:'🃏 Karteikarten',ai:'🤖 KI-Tutor',plan:'📅 Lernplan',exams:'📄 Prüfungen',prog:'📈 Fortschritt',uniapp:'🎓 Studium & Bewerbung'};
+  var titles={home:'🏠 Dashboard',calc:'📊 Abi-Rechner',subs:'📚 Fächer',quiz:'✏️ Üben',cards:'🃏 Karteikarten',ai:'🤖 KI-Tutor',plan:'📅 Lernplan',exams:'📄 Prüfungen',prog:'📈 Fortschritt',uniapp:'🎓 Uni & Karriere',merch:'🛍️ Merch',minijobs:'💼 Minijobs'};
   var tEl=document.createElement('div');tEl.style.cssText='font-weight:800;font-size:16px';tEl.textContent=titles[S.tab]||'Jetzt Abitur!';
   var topR=mk('<div style="display:flex;gap:8px;align-items:center"></div>');
   topR.appendChild(mk('<div style="display:flex;align-items:center;gap:4px;background:'+(S.dark?'#1e293b':'#fff')+';padding:6px 12px;border-radius:100px;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)">🔥 '+S.streak+'</div>'));
   var dk2=document.createElement('button');dk2.style.cssText='background:'+(S.dark?'#1e293b':'#fff')+';border:none;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)';dk2.textContent=S.dark?'☀️':'🌙';dk2.onclick=function(){S.dark=!S.dark;render();};
-  var av=document.createElement('div');av.style.cssText='width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1d4ed8,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;cursor:pointer';av.textContent=(S.user&&S.user.name)?S.user.name.charAt(0):'U';av.onclick=function(){S.profileModal=true;render();};
+  var av=document.createElement('div');av.style.cssText='width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1d4ed8,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;cursor:pointer';av.textContent=(S.user&&S.user.name)?S.user.name.charAt(0):'U';av.onclick=function(){ if(S.user&&S.user.guest){promptSignup('register');return;} S.profileModal=true;render();};
   topR.appendChild(dk2);topR.appendChild(av);tb.appendChild(tEl);tb.appendChild(topR);wrap.appendChild(tb);
   var xpPct=Math.round((S.xp%1000)/10);
   var lvl=calcLevel();
@@ -1137,6 +1144,8 @@ function buildMain(){
   if(S.tab==='exams') content.appendChild(buildExams());
   if(S.tab==='prog')  content.appendChild(buildProg());
   if(S.tab==='uniapp') content.appendChild(buildUniApp());
+  if(S.tab==='merch') content.appendChild(buildMerch());
+  if(S.tab==='minijobs') content.appendChild(buildMinijobs());
   wrap.appendChild(content);
   wrap.appendChild(buildNav());
   if(S.premModal) wrap.appendChild(buildPremModal());
@@ -1145,18 +1154,6 @@ function buildMain(){
   return wrap;
 }
 
-function buildNav(){
-  var bg=S.dark?'#0f172a':'#fff';
-  var nav=document.createElement('div');nav.className='app-nav';nav.style.cssText='background:'+bg;
-  [{id:'home',icon:'🏠',lbl:'Home'},{id:'calc',icon:'📊',lbl:'Rechner'},{id:'subs',icon:'📚',lbl:'Fächer'},{id:'quiz',icon:'✏️',lbl:'Üben'},{id:'ai',icon:'🤖',lbl:'KI'},{id:'prog',icon:'📈',lbl:'Stats'}].forEach(function(item){
-    var active=S.tab===item.id;var col=active?(S.dark?'#60a5fa':'#1d4ed8'):(S.dark?'#64748b':'#94a3b8');
-    var btn=document.createElement('button');btn.className='nav-item'+(active?' active':'');btn.style.color=col;
-    var icon=document.createElement('div');icon.className='nav-icon';icon.textContent=item.icon;
-    var lbl=document.createElement('span');lbl.style.cssText='font-size:10px;font-weight:600;margin-top:1px';lbl.textContent=item.lbl;
-    btn.appendChild(icon);btn.appendChild(lbl);btn.onclick=function(){setTab(item.id);};nav.appendChild(btn);
-  });
-  return nav;
-}
 
 // ==================== HOME ====================
 function buildHome(){
@@ -1360,32 +1357,6 @@ var DEGREES_LIST=[
   {icon:'🦷',name:'Zahnmedizin',nc:'Ø 1,0–1,6 (bundesweit über hochschulstart)',rating:9,reasoning:'Sehr hohe Bewertung durch exzellente Verdienstmöglichkeiten (v.a. in eigener Praxis) und hohe Arbeitsplatzsicherheit. Minimal niedriger als Humanmedizin, da eine eigene Praxisgründung Startkapital erfordert.',desc:'Diagnose, Behandlung und Vorbeugung von Erkrankungen der Zähne, des Kiefers und der Mundhöhle; hoher praktisch-handwerklicher Anteil neben der Medizin.',specializations:['Kieferorthopädie','Oralchirurgie','Endodontie','Parodontologie'],riasec:{R:0.6,I:0.6,A:0.2,S:0.5,E:0.2,C:0.4}},
 ];
 
-function buildUniApp(){
-  var d=document.createElement('div');d.style.cssText='padding:16px 18px';
-  var back=document.createElement('button');back.style.cssText='background:none;border:none;color:#1d4ed8;font-weight:700;font-size:13px;cursor:pointer;padding:0;margin-bottom:12px;display:flex;align-items:center;gap:4px';back.innerHTML='← Zurück zum Dashboard';back.onclick=function(){setTab('home');};d.appendChild(back);
-
-  var intro=document.createElement('div');intro.style.cssText='margin-bottom:16px';
-  intro.innerHTML='<h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🎓 Studium & Bewerbung</h2><p style="color:#64748b;font-size:12px;margin:0">Finde dein Studienfach, informiere dich über Finanzierung und bewirb dich richtig.</p>';
-  d.appendChild(intro);
-
-  var tabDefs=[{id:'test',label:'🧭 Interessen-Test'},{id:'degrees',label:'📖 Studiengänge'},{id:'funding',label:'💰 Stipendien'},{id:'motivation',label:'✍️ Motivation'},{id:'howto',label:'📝 Bewerbung'}];
-  var tabBar=document.createElement('div');tabBar.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;padding-bottom:2px';
-  tabDefs.forEach(function(t){
-    var active=S.uniAppTab===t.id;
-    var b=document.createElement('button');b.style.cssText='white-space:nowrap;padding:8px 14px;border-radius:10px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:'+(active?'#059669':(S.dark?'#1e293b':'#f1f5f9'))+';color:'+(active?'#fff':(S.dark?'#94a3b8':'#64748b'));
-    b.textContent=t.label;b.onclick=function(){S.uniAppTab=t.id;render();};tabBar.appendChild(b);
-  });
-  d.appendChild(tabBar);
-
-  var content=document.createElement('div');
-  if(S.uniAppTab==='test') content.appendChild(buildUniTest());
-  else if(S.uniAppTab==='degrees') content.appendChild(buildUniDegrees());
-  else if(S.uniAppTab==='funding') content.appendChild(buildUniFunding());
-  else if(S.uniAppTab==='motivation') content.appendChild(buildUniMotivation());
-  else if(S.uniAppTab==='howto') content.appendChild(buildUniHowTo());
-  d.appendChild(content);
-  return d;
-}
 
 function buildUniTest(){
   var wrap=document.createElement('div');
@@ -1473,22 +1444,6 @@ function buildUniTest(){
   return wrap;
 }
 
-function buildUniDegrees(){
-  var wrap=document.createElement('div');
-  var note=document.createElement('div');note.style.cssText='font-size:11px;color:#94a3b8;margin-bottom:12px;line-height:1.5';note.textContent='NC-Werte sind grobe bundesweite Richtwerte aus vergangenen Semestern und schwanken je Hochschule und Jahr. Bewertung (⭐ /10) berücksichtigt u.a. Berufsaussichten, Gehaltsniveau, Vielseitigkeit, Nachfrage und Studiendauer – tippe eine Karte auf, um die ausführliche Begründung zu lesen.';
-  wrap.appendChild(note);
-  DEGREES_LIST.forEach(function(deg,i){
-    var open=!!S.uniDegreeOpen[deg.name];
-    var card=document.createElement('div');card.style.cssText='margin-bottom:8px;border-radius:12px;border:1px solid '+(S.dark?'#334155':'#e2e8f0')+';overflow:hidden';
-    var hd=document.createElement('div');hd.style.cssText='padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;background:'+(S.dark?'#1e293b':'#f8fafc');
-    hd.innerHTML='<span style="font-size:20px">'+deg.icon+'</span><b style="font-size:13px;flex:1">'+deg.name+'</b><span style="font-size:12px;font-weight:800;color:#059669">⭐ '+deg.rating+'/10</span><span style="font-size:14px;color:#94a3b8;transform:rotate('+(open?'180deg':'0deg')+')">▾</span>';
-    hd.onclick=function(){S.uniDegreeOpen[deg.name]=!S.uniDegreeOpen[deg.name];render();};
-    var body=document.createElement('div');body.style.cssText='display:'+(open?'block':'none')+';padding:14px;border-top:1px solid '+(S.dark?'#334155':'#e2e8f0')+';font-size:13px;line-height:1.6';
-    body.innerHTML='<p style="margin:0 0 10px">'+deg.desc+'</p><div style="font-size:12px;margin-bottom:10px"><b>Durchschnittlicher NC:</b> '+deg.nc+'</div><div style="background:'+(S.dark?'#0f2e22':'#ecfdf5')+';border:1px solid '+(S.dark?'#134e3a':'#a7f3d0')+';border-radius:10px;padding:10px 12px;margin-bottom:10px"><div style="font-size:11.5px;font-weight:800;color:#059669;margin-bottom:4px">⭐ Warum diese Bewertung ('+deg.rating+'/10)?</div><div style="font-size:12px;line-height:1.6">'+deg.reasoning+'</div></div><div style="font-size:12px;font-weight:700;margin-bottom:4px">Spezialisierungsmöglichkeiten:</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+deg.specializations.map(function(s){return '<span style="background:'+(S.dark?'#334155':'#f1f5f9')+';padding:4px 10px;border-radius:100px;font-size:11px;font-weight:600">'+s+'</span>';}).join('')+'</div>';
-    card.appendChild(hd);card.appendChild(body);wrap.appendChild(card);
-  });
-  return wrap;
-}
 
 function buildUniFunding(){
   var wrap=document.createElement('div');
@@ -1643,6 +1598,7 @@ function buildCalc(){
     var demoBtn=document.createElement('button');demoBtn.style.cssText='background:#d97706;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap';demoBtn.textContent='Registrieren';demoBtn.onclick=function(){promptSignup('register');};demoBanner.appendChild(demoBtn);d.appendChild(demoBanner);
   }
 
+  guestBar(d);
   // Header
   var hdr=document.createElement('div');hdr.style.cssText='background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:18px;padding:20px;margin-bottom:14px';
   hdr.innerHTML='<div style="font-size:11px;opacity:.75;margin-bottom:4px">'+bl+' · '+r.g8g9+'</div>';
@@ -2663,6 +2619,467 @@ function buildGradeTableModal(){
   box.appendChild(scroll);
   overlay.appendChild(box);overlay.onclick=function(e){if(e.target===overlay){S.gradeTableModal=false;render();}};
   return overlay;
+}
+
+// ==================== UNI DATA v2 (Richtwerte, Brutto-Jahresgehalt in k€: Berufseinstieg – nach ca. 10 Jahren) ====================
+// Zeilenformat Bachelor-Anreicherung: Name|Employability(0-10)|Gehalt lo-hi|Typische Jobs;..|Positiv|Negativ|Mehr zum Studium
+var DEG_ENRICH=`Agrarwissenschaften|6|38-65|Betriebsleiter/in;Agrarberater/in;Produktmanager/in Saatgut & Futtermittel;Landwirtschaftskammer/Behörde|Krisenfeste Grundversorgung, viel Praxis & Natur, Betriebsübernahme oder Gründung möglich|Moderate Gehälter, saisonale Arbeit, Stellen oft im ländlichen Raum|Mix aus Biologie, Chemie und BWL. Bachelor 6 Semester, Master für Forschung und Leitungsjobs sinnvoll.
+Archäologie|3|30-48|Grabungstechniker/in;Denkmalpflege;Museum;Wissenschaftl. Mitarbeiter/in|Echte Leidenschaftsarbeit, Feldforschung auch im Ausland|Sehr kleiner Markt, viele befristete Projektstellen, Promotion fast Pflicht, geringe Gehälter|Viel Geschichte, Methodenlehre und Grabungspraktika. Ohne Master kaum Chancen auf feste Stellen.
+Architektur|6|38-70|Architekt/in;Bauleiter/in;Stadtplaner/in;Projektsteuerer/in|Kreativer, sichtbarer Beruf; Selbstständigkeit möglich|Lange Studienzeit bis zur Kammereintragung, Überstunden, niedrige Einstiegsgehälter|Entwurfsprojekte (Studio-Alltag) dominieren. Für die Eintragung in die Architektenkammer ist i.d.R. Master + 2 Jahre Praxis nötig.
+Augenoptik / Optometrie|7|38-60|Augenoptiker/in mit Meistertitel;Filialleiter/in;Optometrist/in;Technischer Vertrieb Optik|Konstante Nachfrage durch alternde Gesellschaft, eigenes Geschäft möglich|Enger Markt, hohe Konkurrenz durch Ketten, Gehaltsdeckel im Angestelltenverhältnis|Kombination aus Physik, Medizin und Handwerk (FH). Oft aufbauend auf Ausbildung als Augenoptiker/in.
+Bauingenieurwesen|8|48-85|Bauleiter/in;Tragwerksplaner/in;Projektleiter/in Tiefbau;Bauherrenvertreter/in|Hoher Fachkräftemangel, krisenfeste Infrastruktur, früh Verantwortung|Baustellenstress, Termindruck, Gehalt unter Maschinenbau/Elektrotechnik|Mathe/Statik-lastig. Spezialisierung ab dem 4. Semester (Konstruktiv, Verkehr, Wasser, Baubetrieb).
+Betriebswirtschaftslehre (BWL)|7|42-95|Controller/in;Unternehmensberater/in;Marketing-/Vertriebsmanager/in;HR-Manager/in|Extrem vielseitig, Quereinstieg in fast jede Branche, gute Aufstiegschancen|Überfüllter Markt, Abschluss allein differenziert kaum, Schwerpunkt & Praktika entscheiden|Grundlagen in Rechnungswesen, Statistik, VWL, Recht; Schwerpunkte ab dem 3. Semester. Prestige-Unis/Master stark gehaltsrelevant.
+Bioinformatik|8|48-85|Bioinformatiker/in;Data Scientist Pharma;Genomanalyse;Forschung Biotech|Wachstumsfeld, Mix aus Coding und Biologie, gute Gehälter|Hohe Anforderungen in zwei Fächern, kleiner Markt, Master oft erwartet|Programmieren, Statistik, Molekularbiologie. Starker Bezug zu Pharma und Genomforschung.
+Biologie|5|35-60|Laborleiter/in;Wissenschaftl. Mitarbeiter/in;Umweltgutachter/in;Pharma-Vertrieb|Breites Forschungsfeld, spannend, viele Spezialisierungen|Ohne Master/Promotion schwacher Markt, viele befristete Stellen, niedrige Einstiegsgehälter|Praktika, Labore und viel Chemie. Für Forschung ist Promotion Standard, Quereinstieg in Pharma/Data möglich.
+Biotechnologie|7|42-75|Laborleiter/in Pharma;Prozessentwickler/in;QA/QC-Manager/in;Regulatory Affairs|Zukunftsbranche (Pharma, Impfstoffe), gute Gehälter in der Industrie|Master/Promotion oft Voraussetzung, kein Quereinstieg ohne Fachwissen|Biologie, Chemie, Verfahrenstechnik. Rote (Medizin), Weiße (Industrie) und Grüne (Agrar) Biotechnologie.
+Brau- & Getränketechnologie|8|42-75|Braumeister/in;Produktionsleiter/in;Qualitätsmanager/in;Technischer Leiter Getränke|Sehr kleine Absolventenzahl, hohe Übernahmequote, Weltruf deutsches Bier|Kleine Branche, Standort-gebunden (z.B. Weihenstephan, Berlin), Schichtarbeit|Verfahrenstechnik, Mikrobiologie, Lebensmittelchemie. Praktisch und industrienah.
+Chemie|7|45-80|Laborchemiker/in;Entwicklungsingenieur/in;Qualitätsmanager/in;Patentprüfer/in|Starke Chemie-/Pharmabranche, hohe Gehälter mit Promotion|Hohe Abbrecherquote, Master Pflicht, Promotion Standard, Branchenkrisen möglich|Viel Labor, Mathe und Physik. Rund 50% der Chemiker promovieren. Chemieindustrie zahlt Tarif überdurchschnittlich.
+Chemieingenieurwesen / Verfahrenstechnik|8|52-95|Verfahrensingenieur/in;Anlagenplaner/in;Prozessentwickler/in;Projektleiter/in Anlagenbau|Wenige Absolventen, hohe Gehälter, sehr gute Übernahme|Mathe/Physik-intensiv, Industrie teils konjunkturabhängig|Thermodynamik, Strömungslehre, Reaktionstechnik. Schnittstelle von Chemie und Maschinenbau.
+Cybersecurity / IT-Sicherheit|9|55-100|Security Analyst;Penetration Tester;Security Architect;CISO|Extremer Fachkräftemangel, Remote möglich, Top-Gehälter|Stress (Incident Response), ständiges Nachlernen, hohe Verantwortung|Netzwerke, Kryptographie, Betriebssysteme, Ethical Hacking. Zertifikate (OSCP, CISSP) erhöhen den Wert stark.
+Data Science / Künstliche Intelligenz|9|55-110|Data Scientist;ML Engineer;AI Engineer;Data Analyst|Boomfeld, hohe Gehälter, branchenübergreifend, Remote möglich|Hohe Mathe-Anforderungen, schnelle Tool-Veränderung, Konkurrenz durch Automatisierung|Statistik, lineare Algebra, Machine Learning, Programmieren. Master/Portfolio erhöhen Chancen deutlich.
+Digital Business / E-Commerce|6|40-80|E-Commerce Manager/in;Product Owner;Online Marketing Manager/in;Gründer/in|Praxisnah, schnell wachsend, gute Gründerbasis|Wenig Tiefe, Markt für Allrounder schwankt, Abschlüsse beliebig|Mix aus BWL, IT und Marketing. Stark durch Praktika und eigene Projekte.
+Elektrotechnik|9|50-95|Entwicklungsingenieur/in;Hardware-Designer/in;Automatisierungsingenieur/in;Energieanlagenplaner/in|Hoher Fachkräftemangel, Energiewende, Gehälter überdurchschnittlich|Mathe/Physik-hart, hohe Durchfallquoten, viel Theorie|Grundlagen, Digitaltechnik, Regelungstechnik, Energie- oder Nachrichtentechnik als Schwerpunkt.
+Energietechnik / Erneuerbare Energien|8|48-85|Projektingenieur/in Wind/Solar;Energieberater/in;Netzplaner/in;Wasserstoff-Entwickler/in|Wachstumsmarkt, politisch gewollt, sinnstiftend|Förderpolitik-abhängig, teils projektbasierte Stellen|Thermodynamik, Elektrotechnik, Energiesysteme. Wasserstoff/Netze besonders gefragt.
+Ergotherapie|5|32-48|Ergotherapeut/in in Klinik/Praxis;Rehabilitation;Pädiatrie;Leitung|Direkter Menschenbezug, Fachkräftemangel, krisensicher|Niedrige Gehälter, körperlich/emotional belastend, Aufstiegsmöglichkeiten begrenzt|Teils Fachschulausbildung, zunehmend akademisiert. Praxisanteile sind hoch.
+Ernährungswissenschaft|4|32-52|Ernährungsberater/in;Qualitätsmanager/in Lebensmittel;Forschung;Pharma-/Food-Vertrieb|Gesundheitstrend, vielseitig|Nicht geschützter Beruf, Konkurrenz durch Heilpraktiker/Influencer, mäßige Gehälter|Chemie, Biochemie, Physiologie. Für Karriere Spezialisierung (Lebensmittelrecht, Sensorik) wichtig.
+Ethnologie / Kulturanthropologie|3|28-45|Kulturmanager/in;NGO/Entwicklungszusammenarbeit;Forschung;Museum|Spannende Feldforschung, interkulturelle Kompetenz|Kaum klare Berufsbilder, viel Selbstvermarktung nötig, geringe Gehälter|Qualitative Methoden und Auslandsaufenthalte. Master/Promotion für Forschungswege.
+Eventmanagement|4|30-55|Eventmanager/in;Projektleiter/in Messe;Agenturmitarbeiter/in;Marketing|Dynamisch, viel Kontakt, kreative Projekte|Abendarbeit, Stress, niedrige Gehälter, Abhängigkeit von Konjunktur|Praxisorientiert mit Projekten und Praktika. Netzwerk entscheidet über den Einstieg.
+Facility Management|6|38-65|Facility Manager/in;Objektleiter/in;Immobilienverwalter/in;Technischer Einkäufer/in|Krisenfeste Branche, gut skalierbar, wenig Konkurrenz|Wenig prestigeträchtig, operative Belastung (Rufbereitschaft)|BWL, Bautechnik, Gebäudetechnik. Oft duales Studium bei Immobilien- oder Dienstleistungskonzernen.
+Finance / Banking & Finance|8|50-130|Investment Banker/in;Asset Manager/in;Risk Manager/in;Financial Analyst|Top-Gehälter möglich, internationale Karrierewege|Extreme Arbeitszeiten (IB), starke Konkurrenz, Target-Unis & Praktika entscheidend|Rechnungswesen, Kapitalmärkte, Derivate, Risikomanagement. Master (z.B. Finance) und CFA erhöhen Chancen.
+Forstwissenschaft|5|36-58|Revierförster/in;Forstbetriebsleiter/in;Naturschutz;Behörden|Arbeit in der Natur, Verbeamtung teils möglich|Wenige Stellen, ländlicher Raum, Klimawandel-bedingte Unsicherheit|Biologie, Ökologie, Forstbetrieb. Studienorte begrenzt (Freiburg, Göttingen, Eberswalde, Tharandt).
+Game Design / Games Engineering|5|36-70|Game Designer/in;Gameplay-Programmierer/in;Technical Artist;QA-Lead|Leidenschaftsfeld, Portfolio-basiert, Indie-Gründung möglich|Schwache Gehälter, Crunch-Kultur, Branche konsolidiert, viele Absolventen|Je nach Studiengang Design- oder Informatik-lastig. Portfolio und Game-Jams sind wichtiger als Note.
+Geodäsie / Vermessungswesen|8|45-75|Vermessungsingenieur/in;GIS-Experte/in;Katasterbehörde;Bauvermessung|Hohe Nachfrage, Verbeamtung im öffentlichen Dienst, gute Work-Life-Balance|Kleines Berufsfeld, begrenzte Gehaltsspitzen|Mathe, Messtechnik, GIS, Drohnen/Satellitendaten. Technisch und krisensicher.
+Geographie|4|32-55|GIS-Analyst/in;Stadt-/Regionalplaner/in;Umweltberater/in;Wirtschaftsförderung|Breites Feld, vereint Natur und Gesellschaft|Kein klares Berufsbild, Spezialisierung (GIS/Planung) nötig|Physische und Humangeographie, Statistik, GIS. Mit Data-/GIS-Kenntnissen deutlich besser.
+Geowissenschaften / Geologie|6|40-70|Geologe/Geologin;Hydrogeologe/Hydrogeologin;Erkundung Rohstoffe;Umweltgutachter/in|Rohstoff- und Energiewende-Bedarf, Arbeit im Gelände|Kleiner Markt, teils befristet, Ausland/Reisen oft nötig|Geländepraktika, Chemie, Physik. Master/Promotion üblich.
+Germanistik / Anglistik (Sprach- & Literaturwissenschaft)|3|30-52|Lektor/in;Redakteur/in;PR/Kommunikation;Lehrer/in (mit Lehramt)|Breite Bildung, gute Schreib- und Analysefähigkeit|Kein direkter Berufspfad, Gehalt niedrig, viel Konkurrenz um Medienjobs|Literatur, Linguistik, Sprachpraxis. Mit Praktika und Zusatzqualifikation (PR, Digital) möglich.
+Geschichte|3|30-52|Archivar/in;Museum/Kulturmanagement;Journalismus;Politikberatung|Analytisches Denken, vielseitig kombinierbar|Kein klarer Berufspfad, niedrige Gehälter, Promotion für Wissenschaft|Quellenarbeit, Methodik. Mit Zusatzfächern (z.B. Politik, Wirtschaft) deutlich besser kombinierbar.
+Gesundheitsmanagement|6|40-72|Klinikmanager/in;Krankenkassen-Berater/in;Projektleiter/in Gesundheitswesen;Praxismanager/in|Gesundheitswesen wächst, krisensicher|Bürokratie, öffentlich geprägte Gehälter, Sparzwang|BWL plus Gesundheitswesen, Recht, Qualitätsmanagement. FH-orientiert.
+Hebammenwissenschaft|7|35-52|Hebamme/Entbindungspfleger;Klinik;Freiberuflich;Lehre|Sinnstiftend, Fachkräftemangel, seit 2020 nur noch akademisch|Hohe Verantwortung, Nachtdienste, Haftpflicht, mäßiges Gehalt|Duales Studium mit hohem Praxisanteil, Berufszulassung inklusive.
+Immobilienwirtschaft|7|42-85|Immobilienmanager/in;Projektentwickler/in;Asset Manager/in;Makler/in|Vermögensaufbau-Know-how, Gründung & Beteiligung möglich|Zyklische Branche, Provisionsabhängigkeit, Zinsrisiko|BWL, Recht, Bewertung, Finanzierung. Verbindung zu Investment-Karriere.
+Informatik|9|52-100|Softwareentwickler/in;Backend-/Frontend-Engineer;DevOps;IT-Architekt/in|Höchste Jobsicherheit, Remote, hohe Gehälter, Gründung leicht|Mathe-lastig, Durchfallquote, Konkurrenz durch KI bei Basisaufgaben|Algorithmen, Datenstrukturen, Theorie, Software Engineering. Portfolio (GitHub) wichtiger als Note.
+Internationale Beziehungen / International Business|6|38-80|Außenhandelsmanager/in;Berater/in;NGO/EU-Institutionen;Export-Vertrieb|Internationale Karriere, Sprachen & Netzwerk|Teilweise beliebig, Auslandsaufenthalt kostenintensiv, harter Wettbewerb|Sprachen, VWL, Politik. Auslandssemester Pflicht, Master meist erwartet.
+Journalismus|3|28-60|Redakteur/in;Reporter/in;Content Creator;Pressesprecher/in|Meinungsmacht, kreatives Arbeiten, Netzwerk|Strukturwandel, niedrige Gehälter, hohe Unsicherheit|Praktisch ausgerichtet. Volontariat bleibt der gängigere Einstieg als Studium.
+Kommunikationsdesign / Grafikdesign|4|30-60|Grafikdesigner/in;UX/UI-Designer/in;Art Director;Motion Designer|Kreatives Feld, Freelance/Selbstständigkeit|Überfüllter Markt, KI-Druck, niedrige Gehälter ohne Spezialisierung|Eignungsprüfung/Mappe nötig. UX/UI bringt höhere Gehälter als klassisches Print.
+Kriminologie / Kriminalistik|5|36-62|Kriminalkommissar/in;Sicherheitsberater/in;Forschung;Justiz|Spannend, Verbeamtung bei Polizei|Meist nur Master (Kriminologie), enger Markt, hohe psychische Belastung|Soziologie, Recht, Psychologie. Polizeilaufbahn läuft eher über ein duales Polizeistudium.
+Kunstgeschichte|2|28-48|Museumskurator/in;Galerist/in;Auktionshaus;Kulturmanagement|Kultur & Kunst, Netzwerke|Nahezu Promotionspflicht, kaum feste Stellen, Gehälter niedrig|Bildanalyse, Epochenwissen, Museumspraktika. Sehr kompetitiver Markt.
+Lebensmitteltechnologie|7|42-72|Produktentwickler/in;Qualitätsmanager/in;Produktionsleiter/in;Lebensmittelchemiker/in|Krisenfeste Branche, viele Unternehmen, Gründung möglich|Schichtdienst, geringes Prestige, Gehälter mittel|Chemie, Verfahrenstechnik, Mikrobiologie. Food-Trends (Alternativproteine) bieten neue Chancen.
+Lehramt|8|45-70|Lehrer/in (Gymnasium/Real-/Grundschule);Schulleitung;Bildungsbehörden;Nachhilfeunternehmer/in|Verbeamtung, Jobsicherheit, Ferien, Pension|Fachkräftemangel = hohe Belastung, Lärm/Elterndruck, gehaltsmäßig gedeckelt|Zwei Fächer + Pädagogik, Referendariat (~18 Monate) nach dem Master. Besoldung A12/A13 je nach Schulform.
+Logistik / Supply Chain Management|7|42-80|Supply Chain Manager/in;Einkäufer/in;Logistikplaner/in;Disponent/in|Globaler Bedarf, krisenrelevant, gute Einstiegschancen|Operative Hektik, Margendruck, Image weniger glamourös|BWL, Prozessoptimierung, IT. Auch dual oder FH weit verbreitet.
+Logopädie|5|32-48|Logopäde/Logopädin in Praxis/Klinik;Sprachtherapie;Forschung|Hoher Bedarf, direkte Wirkung, flexible Arbeitszeit|Niedrige Gehälter, Selbstständigkeit mit hohen Praxiskosten|Hochschulische Ausbildung nimmt zu. Viel Praxis, Medizin, Linguistik.
+Luft- & Raumfahrttechnik|8|52-95|Entwicklungsingenieur/in;Systemingenieur/in;Flugsicherheit;Raumfahrt (ESA/DLR/Airbus)|Faszinierende Branche, hohe Gehälter, internationale Arbeit|Begrenzte Standorte, konjunkturabhängig (Airbus/Verteidigung), harter Zugang|Mathe/Physik, Strömungsmechanik, Strukturen. Tolles Netzwerk in Hamburg/München/Bremen.
+Maritime Technik / Nautik|7|45-90|Nautischer Offizier/Kapitän;Schiffbauingenieur/in;Hafenlogistik;Offshore-Techniker/in|Gute Bezahlung auf See, steuerliche Vorteile, Abenteuer|Lange Abwesenheit, harter Alltag, kleiner Markt|Nautik (Patent) oder Schiffbau. Standorte: Bremen, Hamburg, Rostock, Flensburg.
+Maschinenbau|9|52-100|Konstrukteur/in;Entwicklungsingenieur/in;Projektleiter/in;Vertriebsingenieur/in|Breiter Markt, Hochgehälter, Aufstieg in Führung, sehr flexibel|Hohe Abbrecherquote, Konjunktur-/Autokrise, Industrie teils träge|Mathe, Mechanik, Konstruktion, Thermodynamik. Spezialisierung ab dem 5. Semester.
+Mathematik|8|50-100|Aktuar/in;Data Scientist;Quant;Softwareentwickler/in|Extrem vielseitig, hoch bezahlte Nischen, geachtet|Abstrakt und schwer, Berufsbild muss selbst gewählt werden|Beweise, Analysis, Lineare Algebra. Mit Programmieren und Statistik sehr gefragt.
+Mechatronik|9|50-92|Systemingenieur/in;Automatisierungsingenieur/in;Robotik-Entwickler/in;Produktentwickler/in|Querschnitt aus Mechanik, Elektronik, Informatik, gute Chancen|Breit statt tief, hoher Lernaufwand|Mechanik + Elektrotechnik + Software. Sehr gefragt in Automobil, Automatisierung und Medizintechnik.
+Medien- & Kommunikationswissenschaft|4|30-58|PR/Kommunikation;Social Media Manager/in;Content/Marketing;Medienforschung|Breit kombinierbar, Medienkompetenz|Überfüllter Markt, Gehälter mäßig, wenig fachliche Tiefe|Theorie plus Praxis. Praktika und Portfolio (Social Media, Videos) entscheiden.
+Medieninformatik|8|48-88|Frontend/Full-Stack-Entwickler/in;UX-Engineer;Produktmanager/in;Creative Technologist|Mix aus Technik und Kreativität, gute Gehälter|Breiter als Informatik, Tiefe fehlt, Konkurrenz von Informatikern|Programmieren, Mediengestaltung, HCI. FH und Uni mit Praxisfokus.
+Medizin|10|60-130|Ärztin/Arzt (Klinik/Praxis);Chirurg/in;Oberarzt/Oberärztin;Niedergelassene/r Arzt/Ärztin|Höchste Jobsicherheit, hohes Ansehen, Spitzengehälter bei Facharzt/Niederlassung|NC/Auswahl extrem schwer, 6 Jahre + 5–6 Jahre Facharzt, viele Stunden & Schichtdienst|Vorklinik, Klinik, PJ, Staatsexamen. Facharztweiterbildung dauert 5–6 Jahre mit Tarifgehalt (Marburger Bund).
+Medizintechnik / Biomedizinische Technik|8|50-90|Entwicklungsingenieur/in Medizintechnik;Produktmanager/in;Qualitätsmanagement;Klinisches Engineering|Wachstumsmarkt, sinnstiftend, Industrie zahlt gut|Regulatorik (MDR) = Bürokratie, kleiner als Maschinenbau|Technik + Medizin. Standorte mit viel Medizintechnik: Erlangen, Tübingen, Lübeck.
+Meteorologie|5|38-62|Meteorologe/Meteorologin;Wetterdienste (DWD);Energiewirtschaft;Forschung|Klima-Relevanz, Forschung & Beamtenstellen|Kleiner Markt, wenige Studienorte, Mathe/Physik-intensiv|Atmosphärenphysik, Numerik, Messtechnik. Karriere oft über DWD oder Forschungsinstitute.
+Musik / Musikwissenschaft|2|25-50|Musiklehrer/in;Orchestermusiker/in;Komponist/in;Musikwissenschaftler/in|Leidenschaft, Kunst, Lehramt als sicherer Weg|Extreme Konkurrenz, Einkommen unsicher, Aufnahmeprüfung|Instrument/Gesang + Theorie. Lehramt Musik bietet am meisten Sicherheit.
+Nachhaltigkeitsmanagement / ESG|7|42-80|ESG-Manager/in;Nachhaltigkeitsberater/in;CSR-Manager/in;Sustainability Reporter|Regulatorik (CSRD) schafft Nachfrage, sinnstiftend|Neues Feld, uneinheitliche Qualität, politisch abhängig|BWL, Umweltwissenschaft, Reporting. Differenzierung durch Zusatzqualifikationen.
+Öffentliche Verwaltung / Public Administration|8|42-72|Verwaltungsbeamter/-beamtin;Sachbearbeiter/in;Referent/in;Amtsleiter/in|Verbeamtung, sehr sicher, Work-Life-Balance|Gehaltsdeckel, langsame Strukturen, Bürokratie|Duales Studium bei Land/Kommune möglich. Besoldung gehobener Dienst A9–A13.
+Pädagogik / Erziehungswissenschaft|4|30-50|Pädagogische Fachkraft;Bildungsreferent/in;Jugendhilfe;Erwachsenenbildung|Sinnvolle Arbeit, breite Einsatzfelder|Niedrige Gehälter, Befristungen, viel Quereinsteiger-Konkurrenz|Theorie, Methoden, Praktika. Spezialisierung (Sozialpädagogik, Weiterbildung) wichtig.
+Pflegewissenschaft / Pflegemanagement|6|38-65|Pflegedienstleiter/in;Pflegepädagoge/-pädagogin;Qualitätsmanager/in;Wissenschaft|Hoher Bedarf, Leitungspositionen, Karrierewege|Hohe Belastung, politisch unterfinanziert|Oft ausbildungsintegriert. Brücke von der Praxis zur Leitung.
+Pharmazie|9|52-90|Apotheker/in;Pharmaindustrie (Entwicklung/Zulassung);Krankenhausapotheker/in;Forschung|Sicherer Job, Apothekenübernahme (selbstständig) möglich|Sehr anspruchsvolles Chemie-Studium, Apothekenmarkt im Wandel|4 Jahre + Praktisches Jahr, Staatsexamen. Industrie zahlt am besten.
+Philosophie|3|30-55|Berater/in;Ethik-Beauftragte/r;Journalismus;Wissenschaft|Denkschulung, vielseitig kombinierbar|Kein Berufsbild, geringe Einstiegsgehälter|Logik, Ethik, Erkenntnistheorie. Mit Wirtschaft/Politik/Informatik sehr wertvolle Kombination.
+Physik|8|50-100|Physiker/in in F&E;Data Scientist;Ingenieur/in;Unternehmensberater/in|Starke analytische Basis, Quereinstieg in Tech/Beratung/Finanzen|Abstrakt, Bachelor allein reicht kaum, Master/Promotion Standard|Mathe, Mechanik, Quantenphysik. Absolventen werden branchenübergreifend gerne eingestellt.
+Physiotherapie|5|30-48|Physiotherapeut/in;Reha-Zentrum;Leistungssport;Selbstständige Praxis|Direkte Wirkung, flexible Berufsfelder, Selbstständigkeit|Gehälter niedrig, körperlich fordernd, Kassenabhängigkeit|Anatomie, Bewegungslehre, Praktika. Akademisierung wächst (FH/B.Sc.).
+Politikwissenschaft|4|30-58|Politikberater/in;Referent/in (Partei/Verband);Verwaltung;Journalismus/NGO|Netzwerkbasiert, spannend, gesellschaftliche Wirkung|Kaum direkte Einstiegsprofile, Praktika zwingend, Gehalt im Mittelfeld|Theorie, Methoden, Vergleichende Politik, IB. Mit Wirtschaft/Statistik deutlich besser.
+Psychologie|6|38-75|Psychotherapeut/in (nach Master + Weiterbildung);HR/Personalpsychologe/in;Marktforscher/in;Berater/in|Vielfältig, Psychotherapie hat sicheren Markt, Forschung|Nur Master/Approbation berechtigt zur Therapie, hoher NC, lange Wege (Weiterbildung 3–5 Jahre)|Statistik und Methodik stark gewichtet. Approbationsstudiengang für Psychotherapie seit 2020.
+Public Health / Gesundheitswissenschaften|5|36-65|Gesundheitsreferent/in;Epidemiologe/Epidemiologin;Krankenkassen;NGO/WHO|Gesundheit & Gesellschaft, Forschung|Unscharfes Profil, oft Master nötig, öffentliche Gehälter|Statistik, Epidemiologie, Gesundheitssystem. Gute Basis für Forschung und Behörden.
+Rechtswissenschaften (Jura)|8|50-140|Rechtsanwalt/-anwältin;Richter/in;Staatsanwalt/-anwältin;Syndikusrechtsanwalt/-anwältin|Hohes Ansehen, Spitzengehälter in Großkanzleien, Staatsdienst sicher|Staatsexamen sehr hart (hohe Durchfallquote), Note entscheidet über alles, Referendariat 2 Jahre|Kein Bachelor/Master (Ausnahme: LL.B./LL.M.). 1. Staatsexamen, Referendariat, 2. Staatsexamen. Prädikat (Note ≥ 9 Punkte) öffnet Top-Türen.
+Robotik & Automatisierungstechnik|9|52-95|Robotik-Ingenieur/in;Automatisierungsingenieur/in;Systemintegrator/in;KI-Entwickler/in|Zukunftsfeld, breite Branchen, gute Gehälter|Interdisziplinär schwer, Forschungsnähe, kleinere Betriebe|Mechatronik, KI, Regelungstechnik. Hohe Nachfrage in Industrie 4.0 und Logistik.
+Rohstoffingenieurwesen / Bergbau|7|48-85|Bergbauingenieur/in;Geotechniker/in;Rohstoffexploration;Tunnelbau|Hohes Einkommen, Internationalität|Kleines Feld, Umweltdebatte, oft Ausland|Wenige Standorte (Clausthal, Freiberg, Aachen). Gefragt bei Rohstoffsicherheit.
+Sicherheits- & Brandschutztechnik|8|45-80|Brandschutzingenieur/in;Sicherheitsingenieur/in;Gutachter/in;Verbeamtung Feuerwehr|Sehr gefragt, krisensicher, wenig Konkurrenz|Haftungsrisiko, Verantwortung, Bürokratie|Bauphysik, Brandschutz, Recht. Gute Perspektive in Planung und Behörden.
+Soziale Arbeit|6|36-58|Sozialarbeiter/in;Schulsozialarbeit;Jugendamt;Beratung|Sehr viele Stellen, sinnstiftend, sicher|Geringe Gehälter, emotionale Belastung, Bürokratie|Theorie und Praxissemester. Mit Zusatz (Master, Leitung) steigt Gehalt.
+Soziologie|4|30-58|Marktforscher/in;Personalreferent/in;Sozialforschung;Politikberatung|Analytisch, vielseitig|Wenig klares Berufsbild, Statistik als Voraussetzung, niedrige Einstiegsgehälter|Statistik, Methoden, Gesellschaftstheorie. Quantitative Kenntnisse sind der Jobschlüssel.
+Sportmanagement|4|30-58|Vereinsmanager/in;Sponsoring/Marketing;Sportagentur;Eventmanager/in|Leidenschaftsfeld, Netzwerk|Hart umkämpft, niedrige Gehälter, Abhängigkeit von Kontakten|BWL mit Sportbezug. Praktika bei Verbänden und Vereinen sind Pflicht.
+Sportwissenschaft|3|28-48|Sportlehrer/in (mit Lehramt);Trainer/in;Gesundheitssport;Forschung|Leidenschaft, Lehramt als sicherer Weg|Beschränkter Markt, geringe Gehälter, ohne Lehramt kaum Perspektive|Sportmedizin, Trainingslehre, Biomechanik. Lehramt/Master für Karrierepfad.
+Statistik|8|50-95|Statistiker/in;Biostatistiker/in;Data Scientist;Risikoanalyst/in|Sehr gefragt (Pharma, Versicherungen, Tech), solide Gehälter|Mathe-lastig, Image nüchtern|Stochastik, Regression, Programmieren (R/Python). Biostatistik besonders gut bezahlt.
+Steuerlehre / Taxation & Wirtschaftsprüfung|9|50-110|Steuerberater/in;Wirtschaftsprüfer/in;Tax Consultant;Unternehmensjurist/in|Sehr gute Gehälter, Fachkräftemangel, selbstständig mit Kanzlei möglich|Harte Berufsexamen, Überstunden in Prüfungssaison, trockener Inhalt|Rechnungswesen, Steuerrecht, Prüfung. Steuerberater- oder WP-Examen sind der Gehaltsturbo.
+Theologie / Religionswissenschaft|3|30-55|Pfarrer/in;Religionslehrer/in;Seelsorge;Kirchliche Verwaltung|Sinnstiftend, kirchliche Sicherheit|Kirchenaustritte, Stellenabbau, Gehalt gedeckelt|Alte Sprachen (Hebräisch, Griechisch) oft nötig. Lehramt/Pfarramt als Zielprofile.
+Tiermedizin (Veterinärmedizin)|7|42-80|Tierarzt/Tierärztin;Amtstierarzt/-ärztin;Pharma/Forschung;Praxisinhaber/in|Leidenschaft, Selbstständigkeit, hohe Nachfrage|Hohe NC, anstrengender Alltag, Anfangsgehalt niedrig bei Kleintier|5,5 Jahre, Staatsexamen. Große Nachfrage bei Nutztieren und Amtstierärzten.
+Übersetzen & Dolmetschen|3|30-55|Übersetzer/in;Konferenzdolmetscher/in;Lokalisierungsmanager/in;Fachübersetzer/in|Sprachen, Freelance möglich|KI-Druck (DeepL), niedrige Honorare, Freiberuflichkeit|Sprachpraxis, Translationstheorie. Konferenzdolmetscher (EU, UN) bleiben gefragt.
+Umweltwissenschaften / Nachhaltigkeit|6|36-65|Umweltberater/in;Gutachter/in;Behörden;Nachhaltigkeitsmanager/in|Sinnstiftend, politisch gewollt|Uneinheitliches Profil, Gehälter mittel|Naturwissenschaften plus Recht/Politik. Spezialisierung (Wasser, Klima, Energie) steigert Chancen.
+Versicherungs- & Aktuarwissenschaft|9|50-110|Aktuar/in;Risikomanager/in;Underwriter/in;Produktentwickler/in Versicherung|Hohe Gehälter, Fachkräftemangel, geregelte Zeiten, Mathe-Beruf mit Prestige|Hohe Mathe-Hürden, Aktuarsexamen (DAV) zeitintensiv, konservative Branche|Wahrscheinlichkeitsrechnung, Finanzmathematik, Recht. DAV-Ausbildung dauert mehrere Jahre.
+Wirtschaftsinformatik|9|50-95|IT-Berater/in;Business Analyst;Produktmanager/in;SAP-Berater/in|Schnittstelle IT & Business, sehr gefragt, vielseitig|Weder voller Entwickler noch voller BWLer, Spezialisierung nötig|BWL + Informatik. Beratungen und Konzerne stellen gezielt ein.
+Wirtschaftsingenieurwesen|9|52-105|Projektingenieur/in;Technischer Vertrieb;Unternehmensberater/in;Produktmanager/in|Mix Technik + BWL, hohe Gehälter, sehr flexibel|Beides oberflächlicher als Spezialisten, hohe Belastung, strenger NC an Top-Unis|Maschinenbau/Elektrotechnik-Kern plus BWL. Perfekt für Management im technischen Umfeld.
+Wirtschaftsmathematik / Finanzmathematik|9|52-110|Quant;Aktuar/in;Risikoanalyst/in;Data Scientist|Hochbezahlte Nischen, Finanz- & Versicherungswelt|Sehr abstrakt, hohe Mathe-Anforderungen|Analysis, Stochastik, Numerik, Finanzmärkte. Gute Basis für Quant- und Risiko-Jobs.
+Wirtschaftspsychologie|6|38-70|HR-Manager/in;Marktforscher/in;Marketing;Unternehmensberater/in|Praxis in Wirtschaft, Menschen verstehen|Beliebiges Profil, keine Therapieberechtigung|Psychologie + BWL. Spezialisierung auf Marketing oder Personal wählen.
+Wirtschaftsrecht|8|48-110|Unternehmensjurist/in;Compliance Manager/in;Berater/in;Wirtschaftsanwalt/-anwältin (nach Staatsexamen)|Schnittstelle Recht & BWL, gute Chancen in Konzernen|Kein Anwalt ohne Staatsexamen, oft FH/Bachelor-Profil|LL.B. mit Recht und BWL. Wer Anwalt werden will, wählt besser Jura (Staatsexamen).
+Wirtschaftswissenschaften (VWL)|7|42-95|Volkswirt/in;Economist;Berater/in;Analyst/in Zentralbank|Analytische Stärke, Zugang zu Banken, Beratungen, Politik|Mathe-lastig, kaum klare Jobbezeichnung, Master wichtig|Mikro/Makro, Ökonometrie, Statistik. Master (z.B. Economics) wichtig für Top-Jobs.
+Zahnmedizin|10|60-140|Zahnarzt/Zahnärztin;Praxisinhaber/in;Kieferorthopäde/-orthopädin;Oralchirurg/in|Sehr sichere Existenz, Selbstständigkeit, überdurchschnittliches Einkommen|Hoher NC, hohe Investition in Praxis, Stress und Haftung|5 Jahre, Staatsexamen. Niederlassung bringt das größte Einkommenspotenzial, benötigt aber Praxisfinanzierung.`;
+
+// Neue Bachelor-Studiengänge. Format: Icon|Name|NC|Rating|RIASEC(6 Ziffern 0-9: R,I,A,S,E,C)|Beschreibung|Spezialisierungen;..|Employability|Gehalt lo-hi|Jobs;..|Positiv|Negativ|Mehr
+var NEW_BACHELORS=`💻|Technische Informatik|meist zulassungsfrei|8.5|741003|Hardware-nahe Informatik: Embedded Systems, Prozessoren, Betriebssysteme und Netzwerke.|Embedded Systems;Rechnerarchitektur;IoT;Automotive Software|9|52-95|Embedded-Entwickler/in;Hardware-Designer/in;Systemingenieur/in;IoT-Architekt/in|Sehr gefragt in Auto, Industrie, Medizintechnik; stabil|Anspruchsvolle Mathe/E-Technik, weniger glamourös als Web|Mix aus Informatik und Elektrotechnik. Interessant für alle, die Hardware und Software verbinden wollen.
+🛠️|Software Engineering|meist zulassungsfrei|8.5|631004|Systematische Entwicklung großer Softwaresysteme: Architektur, Testing, Projektmanagement.|Web & Cloud;Mobile;DevOps;Qualitätssicherung|9|52-100|Software Engineer;Tech Lead;DevOps Engineer;Product Engineer|Hohe Nachfrage, Remote, schnelle Gehaltssteigerung|Ständiger Technologiewandel, Burnout-Risiko, KI automatisiert Einsteigerjobs|Projektorientiert mit viel Teamarbeit. GitHub-Portfolio und Praktika sind entscheidend.
+🚗|Fahrzeugtechnik / Automotive Engineering|meist zulassungsfrei|7.5|841013|Entwicklung von Fahrzeugen, Antrieben und Mobilitätskonzepten – zunehmend elektrisch und softwaregetrieben.|Elektromobilität;Fahrwerk;Autonomes Fahren;Antriebe|7|50-90|Entwicklungsingenieur/in;Testingenieur/in;Projektleiter/in;Systemingenieur/in|Starke Industrie (BMW, VW, Bosch), Technik-Leidenschaft, internationale Karrieren|Autokrise, Stellenabbau, Branche im Umbruch|Maschinenbau-Basis mit Fahrzeugspezialisierung. Elektromobilität und Software sind Zukunftsfelder.
+🌍|Umweltingenieurwesen|meist zulassungsfrei|7|741034|Technische Lösungen für Wasser, Abfall, Luft und Boden; Schnittstelle von Ingenieurwesen und Umweltschutz.|Wasser & Abwasser;Kreislaufwirtschaft;Altlasten;Klimaschutz|7|45-80|Umweltingenieur/in;Gutachter/in;Anlagenplaner/in;Behörden|Sinnstiftend, wachsende Regulierung|Gehälter unter Maschinenbau, Behördenjobs viel Bürokratie|Verfahrenstechnik, Chemie, Recht. Gefragt bei Kommunen, Ingenieurbüros und Industrie.
+🧱|Materialwissenschaft / Werkstofftechnik|meist zulassungsfrei|7.5|751003|Entwicklung und Prüfung von Werkstoffen von Metallen bis Halbleitern.|Metalle;Polymere;Halbleiter;Nanomaterialien|8|48-88|Werkstoffingenieur/in;Qualitätsmanager/in;F&E Materialien;Schadensanalytiker/in|Wenige Absolventen, Schlüsselrolle in Batterien, Chips, Luftfahrt|Kleineres Feld, Physik/Chemie-lastig|Physik, Chemie, Mechanik. Sehr gefragt bei Batterien, Halbleitern und Leichtbau.
+⚗️|Wirtschaftschemie|meist zulassungsfrei|7.5|541045|Chemie plus BWL: technisches Verständnis mit kaufmännischem Blick für die Chemieindustrie.|Produktmanagement;Controlling;Vertrieb Chemie|8|50-90|Produktmanager/in Chemie;Technischer Vertrieb;Controller/in;Projektleiter/in|Gute Einstiegsgehälter, Management-Karrieren|Doppelbelastung, zu wenig Tiefe für reine Forschung|Studium an wenigen Standorten (z.B. Aachen, Düsseldorf, Karlsruhe). Chemie-Konzerne stellen gerne ein.
+🧪|Biochemie|Ø 2,0–2,5|7|361003|Chemie der Lebensprozesse: Proteine, Stoffwechsel und molekulare Mechanismen.|Molekularbiologie;Pharmaforschung;Strukturbiologie|6|40-80|Laborleiter/in;Pharma-Forscher/in;Wissenschaftl. Mitarbeiter/in;Regulatory Affairs|Spannende Forschung, Pharma bietet gute Gehälter|Master/Promotion Standard, anstrengendes Lernpensum|Starker Mix aus Chemie und Biologie. Promotion öffnet die besten Industriejobs.
+🔬|Molekulare Medizin|Ø 1,4–2,0|8|271023|Medizinische Forschung auf molekularer Ebene – Krankheiten verstehen und Therapien entwickeln.|Krebsforschung;Immunologie;Genetik|7|42-85|Wissenschaftler/in;Pharmaentwickler/in;Biotech-Gründer/in;Klinische Forschung|Brücke zwischen Medizin und Forschung, gute Industrie-Chancen|Hoher NC, kein Arztberuf, Promotion nahezu Pflicht|Nur an wenigen Unis (z.B. Freiburg, Erlangen, Ulm). Konkurrenz zur Biochemie.
+🧠|Neurowissenschaften / Kognitionswissenschaft|Ø 1,5–2,2|7.5|171033|Wie Gehirn, Wahrnehmung und Denken funktionieren – Psychologie, Informatik und Biologie vereint.|Neuroinformatik;Kognitive KI;Neurobiologie|6|40-85|Forscher/in;Data Scientist;UX Researcher/in;Neurotech-Entwickler/in|Spannendes Zukunftsfeld, gute Perspektive in KI/Data|Wenige Standorte, Promotion üblich, unscharfes Berufsbild|Programmieren, Statistik, Psychologie. Brücke zu KI und Data Science.
+🏥|Gesundheitsinformatik / Medizininformatik|meist zulassungsfrei|8|521023|IT-Lösungen für Krankenhäuser, Patientendaten und digitale Medizin.|Klinische IT;E-Health;Bildverarbeitung|8|48-85|Medizininformatiker/in;IT-Projektleiter/in Klinik;Data Analyst Health;Product Owner Healthtech|Wachsende Digitalisierung (ePA), sinnstiftend|Öffentliche Gehälter, träge Strukturen|Informatik + Medizinwissen. Standorte: Heidelberg/Mannheim, Heilbronn, Dresden, Lübeck.
+📣|Marketing & Vertrieb|meist zulassungsfrei|6|342041|Kundenverstehen, Markenführung, Digital Marketing und Verkauf.|Digital Marketing;Brand Management;Key Account|7|38-85|Marketing Manager/in;Brand Manager/in;Vertriebsleiter/in;Growth Manager/in|Vielseitig, Gründerskills, schnelle Aufstiege im Vertrieb|Überfüllter Markt, Erfolg hängt stark von Persönlichkeit ab|Praxisnah. Vertrieb ist oft der unterschätzte Gehaltstreiber (variable Vergütung).
+👥|Personalmanagement (HRM)|meist zulassungsfrei|6.5|152051|Recruiting, Personalentwicklung, Arbeitsrecht und Organisation.|Recruiting;Arbeitsrecht;People Analytics|7|38-80|HR Business Partner;Recruiter/in;Personalreferent/in;Talentmanager/in|Gesucht in allen Branchen, Work-Life-Balance|Gehaltsniveau mittel, geringes technisches Profil|BWL, Psychologie, Recht. People Analytics erweitert Möglichkeiten.
+🚀|Entrepreneurship / Innovationsmanagement|meist zulassungsfrei|6.5|342151|Gründen, Geschäftsmodelle und Innovationsprozesse – oft mit Gründerzentrum und Netzwerk.|Startup;Corporate Innovation;Venture Capital|6|35-90|Gründer/in;Innovationsmanager/in;Venture Associate;Produktmanager/in|Netzwerk, Förderung, Praxisprojekte, Gründung noch im Studium möglich|Erfolg nicht planbar, Abschluss ersetzt keine Idee, hohes Risiko|Praxisprojekte, Pitch, Prototyping. Nur an wenigen Unis (z.B. TUM, WHU, Passau).
+🏛️|Politik und Wirtschaft (PoWi)|Ø 1,8–2,5 (Potsdam o.ä.)|6.5|242251|Interdisziplinäres Studium aus Politikwissenschaft, VWL und Soziologie.|Politikberatung;Wirtschaftspolitik;Europäische Integration|6|38-75|Politikberater/in;Referent/in;Public Affairs Manager/in;Analyst/in|Breites Profil für Politik, Verbände, Beratung, Wirtschaft|Kein klarer Karriereweg, Master meist nötig, Netzwerk entscheidet|Kombiniert VWL-Methodik mit Politik. Ideal als Basis für Master in Economics, Public Policy oder BWL.
+⚖️|Philosophy, Politics & Economics (PPE)|Ø 1,3–2,0|7|162151|Elite-Studiengang: Philosophie, Politik und Ökonomie kombiniert (Oxford-Modell, in DE z.B. Bayreuth, Witten/Herdecke).|Politische Ökonomie;Ethik;Wirtschaftstheorie|7|40-95|Berater/in;Policy Analyst/in;Journalist/in;Berufseinstieg in Consulting/Finance|Starkes Netzwerk, Denkschule, Prestigewert|Wenige Plätze, geringes Fachprofil, Master als Spezialisierung nötig|Anspruchsvolle Lehre in kleinen Gruppen. Sehr gute Basis für Beratung, Policy und Gründung.
+🏙️|Raum- & Stadtplanung|Ø 2,0–2,6|5.5|342033|Entwicklung von Städten, Regionen und Verkehr – Planung, Recht und Gestaltung.|Stadtentwicklung;Verkehrsplanung;Regionalplanung|6|38-68|Stadtplaner/in;Verkehrsplaner/in;Wirtschaftsförderer/-förderin;Projektentwickler/in|Gesellschaftliche Wirkung, Verwaltung & Büros|Öffentliche Gehälter, langsame Prozesse|Planung, Recht, GIS, Gestaltung. Standorte: Dortmund, Kaiserslautern, Berlin, Hamburg.
+🎨|Produktdesign / Industriedesign|Eignungsprüfung|5|443100|Gestaltung von Produkten: Funktion, Ästhetik, Fertigung.|Industrial Design;Mobilität;Verpackung|5|34-70|Industriedesigner/in;UX-Designer/in;Design-Manager/in;Freelancer/in|Kreativ, Portfolio-getrieben, Gründung möglich|Eignungsprüfung, viele Konkurrenten, niedrige Einstiegsgehälter|Mappenbewerbung. Nähe zu Technik/Ingenieuren erhöht Chancen deutlich.
+✈️|Luftverkehrsmanagement / Aviation|meist zulassungsfrei|6.5|432251|Management von Fluggesellschaften, Flughäfen und Luftfahrtlogistik.|Airline Management;Flughafenmanagement;Luftfracht|6|38-80|Airline-Manager/in;Flughafenplaner/in;Operations Manager/in;Berater/in Luftfahrt|Internationalität, Faszination Aviation|Krisenanfällig (Corona), Schichtdienst, Gehälter mittel|BWL + Luftfahrt. Standorte z.B. Bremen, Frankfurt, Hamburg (FH/dual).
+🔌|Mikrosystemtechnik / Halbleitertechnik|meist zulassungsfrei|8.5|841003|Entwicklung von Mikrochips, Sensoren und Mikrosystemen – Schlüsseltechnologie.|Halbleiterfertigung;Sensorik;Mikrofluidik|9|52-98|Halbleiteringenieur/in;Prozessentwickler/in;Sensorik-Entwickler/in;Qualitätsingenieur/in|Chipfabriken (Dresden, Magdeburg, Ansiedlung), hoher Bedarf, Top-Gehälter|Kleiner Markt, anspruchsvolle Physik/Elektronik|Physik, Elektronik, Fertigungsverfahren. Hohe strategische Bedeutung für EU-Chipoffensive.
+🏫|Sonderpädagogik (Lehramt)|Ø 2,0–2,8|7|162130|Lehramt mit Schwerpunkt Förderbedarf – inklusive Schule.|Lernen;Emotional-soziale Entwicklung;Sprache|8|45-72|Sonderpädagoge/-pädagogin;Förderschullehrer/in;Inklusionsberater/in|Hoher Bedarf, Verbeamtung, sinnstiftend|Hohe emotionale Belastung, Mangel an Ressourcen|Lehramtsstudium mit Referendariat. Besoldung wie andere Lehrämter.`;
+
+// Master-Studiengänge. Format: Icon|Name|Zugang|Employability|Gehalt lo-hi|Jobs;..|Positiv|Negativ|Mehr
+var MASTERS_RAW=`💻|M.Sc. Informatik|Bachelor Informatik o.ä., NC an Top-Unis|9|60-115|Software Architect;ML Engineer;Research Engineer;Tech Lead|Spezialisierung (KI, Security, Systeme), Top-Gehälter, Promotion möglich|Hoher Aufwand, Konkurrenz an Top-Unis|2 Jahre, Schwerpunktwahl entscheidend. TUM, RWTH, KIT, TU Darmstadt führend.
+🤖|M.Sc. Data Science / KI|Bachelor mit starker Mathe/Informatik|9|62-120|ML Engineer;Data Scientist;AI Researcher;Quant|Boomfeld, Forschung/Industrie, sehr gefragt|Schnelllebig, hohe Anforderungen|Statistik, Deep Learning, Big Data. Portfolio und Projekte zählen stark.
+🔐|M.Sc. IT-Security / Cybersecurity|Bachelor Informatik/E-Technik|9|62-115|Security Architect;Pen-Tester;Malware Analyst;CISO-Track|Extremer Fachkräftemangel, Behörden & Industrie|Stressige Jobs, Sicherheitsüberprüfungen|Bochum, Darmstadt, Saarbrücken (CISPA), UniBw München stark.
+⚙️|M.Sc. Maschinenbau|Bachelor Maschinenbau|8|58-105|Entwicklungsleiter/in;Projektleiter/in;Fachspezialist/in;Forschung|Höheres Einstiegsgehalt, Führungswege, Promotion möglich|Konjunkturabhängig, hoher Lernaufwand|Vertiefungen: Konstruktion, Produktion, Energietechnik. Ingenieurkammer-Titel möglich.
+⚡|M.Sc. Elektrotechnik|Bachelor E-Technik|9|58-105|Entwicklungsleiter/in;Hardware-Architekt/in;Leistungselektronik-Spezialist/in;F&E|Sehr gefragt, Energiewende, Halbleiter|Schwierige Mathe/Theorie, wenige Absolventen|Vertiefung: Energie, Nachrichtentechnik, Mikroelektronik. Promotion lohnt sich in F&E.
+🧩|M.Sc. Wirtschaftsingenieurwesen|Bachelor WiIng/Technik/BWL|9|60-115|Projektleiter/in;Technischer Berater/in;Produktmanager/in;Management-Trainee|Breite Karrierepfade, Konzerne lieben diese Mischung|Weniger Tiefe als Spezialisten|Technik + Management. Zusätzliche Auslandssemester erhöhen den Wert.
+🦾|M.Sc. Robotik / Mechatronik|Bachelor Technik|9|58-105|Robotik-Entwickler/in;Systemingenieur/in;KI-Ingenieur/in|Zukunftsfeld, Industrie 4.0|Interdisziplinär, forschungslastig|TUM, KIT, Bremen, Darmstadt gelten als stark.
+💼|M.Sc. Management / BWL (Top-Uni)|Bachelor BWL/Wirtschaft, GMAT oft|8|55-110|Berater/in;Produktmanager/in;Finance/Controlling;Management-Trainee|Prestige (WHU, Mannheim, LMU), Netzwerke, Beratungseinstieg|Teuer an Privat-Unis, harter Wettbewerb|2 Jahre. Konsekutiv und kostenlos an Unis, Privathochschulen kosten Gebühren.
+📈|M.Sc. Finance / Banking|Bachelor BWL/VWL/Mathe|9|60-140|Investment Banker/in;Asset Manager/in;Risk Manager/in;Quant|Spitzenverdienst, internationale Karriere|Extremer Stress, Wettbewerb, Zyklen|Top-Unis: Frankfurt School, Mannheim, Goethe, WHU. CFA zusätzlich nützlich.
+🧮|M.Sc. Accounting & Taxation / Wirtschaftsprüfung|Bachelor BWL (Rechnungswesen)|9|55-115|Wirtschaftsprüfer/in;Steuerberater/in;Corporate Tax;Controller/in|Examen-Anrechnung, hohe Gehälter, Selbstständigkeit|Examen aufwendig, Saisonbelastung|Verkürzt Berufsexamen-Zugang. Big Four stellen gezielt ein.
+📊|M.Sc. Economics / VWL|Bachelor VWL/Wirtschaft/Mathe|8|55-110|Economist;Analyst/in Zentralbank;Berater/in;Forschung|Offen für Promotion, Zentralbank, Think-Tanks|Mathe-intensiv, Konkurrenz um Top-Stellen|Bonn, Mannheim, LMU, Berlin. Wichtig für Policy und Forschung.
+🧬|M.Sc. Biotechnologie / Molekularbiologie|Bachelor Bio/Chemie/Biotech|7|48-90|Forschungsleiter/in;Prozessentwickler/in;Biotech-Gründer/in|Industrie zahlt gut, Wachstumsmarkt|Promotion meist erwartet|Labor-lastig. Industrie-Kooperation und Praktika erhöhen Chancen.
+⚛️|M.Sc. Physik|Bachelor Physik|8|52-105|Physiker/in F&E;Data Scientist;Quant;Berater/in|Branchenoffen, starke Analytik|Abstrakt, oft Promotion für Forschung|Vertiefung wählen (Festkörper, Astro, Quantentechnologie). Quantentechnologie wächst.
+🧪|M.Sc. Chemie|Bachelor Chemie|8|52-90|Forschungschemiker/in;Entwicklungsleiter/in;Patentanwalt/-anwältin (mit Zusatz);Regulatory Affairs|Industrie zahlt Tarif; Promotion Standard|Promotion für Top-Jobs fast nötig|Master meist Vorstufe zur Promotion. Chemieindustrie bietet sichere Stellen.
+🏥|M.Sc. Medizintechnik|Bachelor Technik/Medizintechnik|8|52-95|Entwicklungsingenieur/in;Regulatory Affairs;Produktmanager/in|Wachstumsmarkt, gute Gehälter|Regulatorik (MDR) aufwendig|Technik + Medizin. Erlangen, Lübeck, Tübingen, Aachen stark.
+🔋|M.Sc. Energietechnik / Erneuerbare|Bachelor Technik|8|52-95|Energieplaner/in;Wasserstoffingenieur/in;Netzplaner/in;Berater/in|Energiewende-Bedarf, sinnstiftend|Politische Abhängigkeit|Wasserstoff, Netze, Speicher als Schwerpunkte.
+🏛️|M.Arch Architektur|Bachelor Architektur|6|40-75|Architekt/in (Kammer);Projektleiter/in;Stadtplaner/in;Freiberufler/in|Pflicht für Kammereintragung, kreative Selbstständigkeit|Lange Wege, niedrige Gehälter, Überstunden|Master + 2 Jahre Praxis nötig für Architektenkammer.
+⚖️|LL.M. / Master Wirtschaftsrecht|Jura/Wirtschaftsrecht|7|50-120|Wirtschaftsjurist/in;Compliance Manager/in;Berater/in;Patentreferent/in|Spezialisierung, internationale Karriere|Ersetzt kein Staatsexamen, teuer im Ausland|LL.M. im Ausland (UK/USA) kostet 30–80k €. Staatsexamen bleibt für Anwalt/Richter nötig.
+🏫|Master of Education (Lehramt)|Bachelor Lehramt|8|45-72|Lehrer/in;Schulleitung;Bildungsbehörden|Verbeamtung, Sicherheit, Ferien, Pension|Mangel = Belastung, Gehaltsdeckel|Wird vom 1. Staatsexamen abgelöst/ergänzt. Danach Referendariat (~18 Monate).
+🧠|M.Sc. Psychologie (klinisch/Psychotherapie)|Bachelor Psychologie|8|42-95|Psychotherapeut/in (nach Weiterbildung);Beratung;Personalpsychologe/-psychologin;Forschung|Sicherer Markt für Therapeuten, Praxisinhaber hohe Einkommen|Weiterbildung 3–5 Jahre, NC, Kosten in der Weiterbildung|Master + Approbation + Weiterbildung = Fachpsychotherapeut. Wirtschafts-/Arbeitspsychologie als Alternative.
+🏛️|Master of Public Policy / Politikwissenschaft|Bachelor Politik/Wirtschaft|6|38-85|Policy Analyst/in;Politikberater/in;Referent/in;Diplomat/in (mit Auswahl)|Netzwerke, Think-Tanks, Verwaltung, EU-Karriere|Kaum klarer Einstieg, Praktika zwingend|Hertie School Berlin, Potsdam, Bonn. Konkurrenz stark.
+🌐|M.A. Internationale Beziehungen|Bachelor Politik/Wirtschaft/Sprachen|6|38-80|Diplomat/in;NGO/UN;Berater/in;EU-Beamter/-Beamtin|Auswärtiges Amt, EU, UN-Chancen|Sehr harte Konkurrenz, Auswahlverfahren|Ideal mit Sprachen, Auslandserfahrung und Praktika.
+🧮|M.Sc. Mathematik / Finanzmathematik|Bachelor Mathe|9|55-115|Quant;Aktuar/in;Risk Analyst;Data Scientist|Hochbezahlte Nischen, sehr geschätzt|Sehr abstrakt, wenig klare Berufsbilder|Master legt Basis für Quant/Aktuariat und Promotion.
+📉|M.Sc. Statistik / Biostatistik|Bachelor Statistik/Mathe|9|52-100|Biostatistiker/in;Data Scientist;Risikoanalyst/in;Marktforscher/in|Pharma bezahlt hervorragend|Programmierkenntnisse zwingend|LMU München, Dortmund, Heidelberg bekannt.
+🌱|M.Sc. Nachhaltigkeit / Umweltwissenschaften|Bachelor Natur/Technik/Wirtschaft|7|42-80|ESG-Manager/in;Umweltberater/in;Sustainability Lead|Regulierungsbedingt gefragt, sinnstiftend|Berufsbild unscharf|Interdisziplinär. Beratungen und Konzerne suchen ESG-Kompetenz.
+🩺|M.Sc. Public Health|Bachelor Gesundheit/Natur|6|38-70|Epidemiologe/Epidemiologin;Gesundheitsreferent/in;WHO/NGO|Forschung & Politik, internationale Chancen|Mittlere Gehälter, Konkurrenz um Stellen|Epidemiologie, Statistik, Gesundheitssystem.
+🤝|M.A. Soziale Arbeit|Bachelor Soziale Arbeit|6|40-62|Leitung Sozialträger;Fachberater/in;Jugendamt-Leitung|Leitungsfunktionen, Beamtenstellen möglich|Gehälter weiterhin moderat|Leitungskompetenzen. Weiterbildung zu Supervision/Beratung ergänzt.
+📰|M.A. Journalismus / Medien|Bachelor beliebig|4|30-65|Redakteur/in;Reporter/in;Content/PR;Medienmanager/in|Netzwerk (z.B. Dortmund, München), Kreativität|Unsicherer Markt, niedrige Gehälter|Medienpraxis und Portfolio wichtiger als Titel.
+🎓|MBA (berufsbegleitend/Vollzeit)|Bachelor + i.d.R. 2–5 Jahre Berufserfahrung|8|70-180|Geschäftsführer/in;Berater/in;Director;Gründer/in|Karrieresprung ins Management, Netzwerk, internationale Optionen|Teuer (15–100k €), ersetzt keine Fachkompetenz, Wert hängt von Schule ab|Top-Schulen: INSEAD, IESE, Mannheim Business School, WHU. Lohnt vor allem bei Berufserfahrung.`;
+
+// Abschlüsse im Überblick. [Icon, Titel, Dauer, Beschreibung, Karriereweg, Unterschied/Hinweis]
+var LEVELS=[
+  ['🎓','Bachelor (B.Sc./B.A./B.Eng./LL.B.)','6–8 Semester (3–4 Jahre)','Erster berufsqualifizierender Abschluss. Vermittelt Grundlagen und erste Spezialisierung. An Unis eher theoretisch (B.Sc./B.A.), an FH/HAW praxisnäher (B.Eng.).','Direkter Berufseinstieg möglich (Trainee, Junior, Sachbearbeiter/in), Aufstieg zu Fachspezialist/in. Gehalt typischerweise 38–60 k€ Einstieg.','Allein reicht er in MINT, BWL, Informatik oft für den Start. In Naturwissenschaften/Geisteswissenschaften meist zu wenig, hier ist der Master Standard.'],
+  ['📘','Master (M.Sc./M.A./M.Eng.)','2–4 Semester (1–2 Jahre)','Vertiefung und Spezialisierung. Konsekutiv (aufbauend, meist kostenlos an staatlichen Unis) oder weiterbildend (berufsbegleitend, oft kostenpflichtig).','Fach- und Führungslaufbahnen, höheres Einstiegsgehalt (meist +5–15 k€), Voraussetzung für höheren Dienst, Forschung und Promotion.','Unterschied zum Bachelor: Tiefe + Eigenständigkeit (Masterarbeit). Für Beamtenlaufbahn „höherer Dienst“ Pflicht. In vielen Konzernen nötig für Aufstieg.'],
+  ['📜','Staatsexamen','9–12 Semester','Staatlich geregelte Abschlüsse für Jura, Medizin, Zahnmedizin, Pharmazie, Tiermedizin und Lehramt (teils B./M.). Kein klassischer Bachelor/Master.','Medizin: Facharztausbildung. Jura: Referendariat, 2. Examen. Lehramt: Referendariat. Pharmazie: Apotheker/in.','Einheitliche staatliche Prüfung, kein Abstufen. Note entscheidet stark (Jura/Medizin).'],
+  ['🧾','Diplom (auslaufend)','8–10 Semester','Alter Abschluss vor Bologna, ungefähr Master-Niveau. Wird nur noch selten vergeben (z.B. Dipl.-Ing. an einigen TU/Medizin).','Wie Master.','Im Ausland gleichwertig zum Master. Für Bewerbungen ist Diplom = Master-Niveau.'],
+  ['🔬','Promotion (Dr.)','3–5 Jahre','Eigenständige Forschungsarbeit (Dissertation) nach dem Master. Zugang meist mit gutem Master (Note ≤ 2,0 oft nötig).','Wissenschaft (Postdoc, Professur), F&E in Industrie, Beratung. Titel erhöht Gehalt/Ansehen stark in Chemie, Pharma, Ingenieur, Beratung.','In Geisteswissenschaften kaum Gehaltseffekt. Finanziert über Stellen/Stipendien (Gehalt ca. 2.500–4.000 € brutto/Monat je nach Fach).'],
+  ['🏛️','Habilitation / Juniorprofessur','4–6 Jahre nach Promotion','Qualifizierung für die Professur: weitere Forschungsleistung, Lehre und Publikationen.','Professur (W2/W3), Gehalt ca. 70–120 k€/Jahr, Beamtenstatus, hohe Freiheit.','Extrem selektiv (nur wenige Prozent der Promovierten werden Professor/in). Sehr unsicherer Weg.'],
+  ['💼','MBA','1–2 Jahre (Vollzeit) / 2–3 Jahre berufsbegleitend','Management-Weiterbildung für Berufserfahrene. Fokus: Führung, Strategie, Finanzen, Netzwerke.','Karrieresprung ins Management, Beratung, Gründung. Gehalt oft +20–50 % nach Abschluss, abhängig von der Schule.','Teuer (15–100 k€). Ersetzt keine Fachkompetenz. Wirkt nur bei starken Schulen und Berufserfahrung.'],
+  ['🏭','Duales Studium','6–8 Semester','Studium + Ausbildung/Praxis im Unternehmen, Vergütung ca. 1.000–1.600 €/Monat, Übernahmegarantie oft möglich.','Direkter Karrierestart im Unternehmen (Siemens, BMW, Sparkasse, Bundeswehr, Polizei), oft schnelle Verantwortung.','Weniger Freiheit (kaum Auslandssemester, wenige Ferien), Bindung ans Unternehmen. Master danach möglich.']
+];
+
+// Karrierewege außerhalb des klassischen Uni-Studiums. [Icon, Titel, Weg, Voraussetzungen, Verdienst, Positiv, Negativ]
+var ALT_PATHS=[
+  ['🪖','Bundeswehr – Offizier (inkl. Studium an UniBw)','Offizieranwärter → Studium an der Bundeswehr-Uni München/Hamburg (Trimester, bezahlt) → Truppenoffizier oder Fachlaufbahn.','Abitur, Eignungs-/Auswahlverfahren (Assessment Center), meist 13 Jahre Verpflichtung als Zeitsoldat (SaZ).','Im Studium Soldatenbezüge (ca. 1.800–2.600 € brutto/Monat), als Leutnant ca. 3.300–3.900 €, Hauptmann ca. 4.500–5.500 € (plus Zulagen).','Studium kostenlos + bezahlt, früh Führungsverantwortung, Berufsförderung (BFD) für zivile Ausbildung/Karriere nach der Dienstzeit, Gemeinschaft.','Versetzungen, Auslandseinsätze, lange Bindung, Hierarchie, eingeschränkte Freiheit im Privaten.'],
+  ['🎖️','Bundeswehr – Feldwebel / Unteroffizier (Fachlaufbahn)','Ausbildung im militärischen Beruf (Technik, Logistik, Sanität, IT) mit anerkanntem Abschluss, später Weiterbildung zum Meister/Techniker.','Mittlerer Schulabschluss/Abitur, Eignungstest, SaZ-Verpflichtung (4–25 Jahre) oder Berufssoldat.','Ca. 2.300–3.800 € brutto/Monat je nach Dienstgrad plus Zulagen und freie Heilfürsorge.','Gute Ausbildung, früh Verantwortung, soziale Absicherung, späterer Übergang in zivile Berufe.','Weniger Karrieresprung als Offizier, wechselnde Standorte, Einsatzrisiko.'],
+  ['💻','Bundeswehr – Cyber- & Informationsraum (CIR)','Studium Informatik/Cyber an der UniBw (z.B. München, Cyber Security) oder Ausbildung zum IT-Spezialisten bei Cyber- und Informationsraum.','Abitur oder Fachhochschulreife, Sicherheitsüberprüfung, technische Affinität.','Wie Offizierlaufbahn (siehe oben), Zulagen in IT-Verwendung.','Hochmoderne IT-Aufgaben, sinnstiftend, hervorragende Qualifikation für später (Cybersecurity-Markt sehr gut bezahlt).','Strenge Sicherheitsauflagen, Bindung an Dienst, Einsatzorte begrenzt.'],
+  ['👮','Polizei (gehobener Dienst, dual. Studium)','Duales Studium (3 Jahre) an der Polizeihochschule als Beamte/r auf Widerruf → Kommissar/in.','Abitur/Fachhochschulreife, Sporttest, Einstellungstest, Auswahlgespräch, gesundheitliche Eignung.','Anwärterbezüge ca. 1.400–1.700 €/Monat; Kommissar/in (A9) ca. 3.200–3.800 € brutto, später A10–A13.','Verbeamtung, sichere Stelle, gute Pension, sinnstiftend, Aufstieg möglich.','Schichtdienst, psychisch belastend, Versetzungen, Gehaltsdeckel.'],
+  ['💶','Zoll / Finanzverwaltung (dual.)','Duales Studium Diplom-Finanzwirt/in oder Zoll – Beamte/r im gehobenen Dienst.','Abitur, Eignungstest, Auswahlverfahren.','Anwärterbezüge ca. 1.400–1.600 €; danach A9–A13 (ca. 3.200–5.500 €/Monat).','Sehr sichere Stelle, geregelte Arbeitszeiten, Verbeamtung.','Gehaltsdeckel, Bürokratie, wenig Gestaltungsspielraum.'],
+  ['🏛️','Verwaltung (gehobener Dienst)','Duales Studium Allgemeine Verwaltung (Bund, Land, Kommune) → Beamtenlaufbahn.','Abitur/Fachhochschulreife, Auswahlverfahren.','Anwärterbezüge ca. 1.300–1.500 €; später A9–A13 (ca. 3.200–5.500 €/Monat).','Sicherheit, Work-Life-Balance, Pension, Verbeamtung.','Gehaltsniveau begrenzt, langsame Strukturen.'],
+  ['🌍','Auswärtiges Amt (Diplomatischer Dienst)','Attaché-Ausbildung nach Bachelor/Master → Auswahlverfahren → Laufbahn als Diplomat/in im gehobenen/höheren Dienst.','Studienabschluss (für höheren Dienst Master/Staatsexamen), sehr gute Sprachen (Englisch, Französisch), mehrstufiges Auswahlverfahren.','Besoldung A13–A16 (ca. 4.500–9.000 €/Monat), plus Auslandszuschläge.','Prestige, internationale Karriere, Verbeamtung, Verantwortung.','Extrem hohe Konkurrenz, ständige Versetzungen, Familie schwer planbar.'],
+  ['✈️','Verkehrspilot/in (Lufthansa & Co.)','Ausbildung bei einer Flugschule (z.B. Lufthansa Aviation Training) ca. 2–3 Jahre, danach Co-Pilot bei Airline.','Abitur/Fachhochschulreife, Eignungstest (DLR), Medical Klasse 1, Englisch, hohe Konzentration.','Einstieg ca. 60–90 k€/Jahr, Kapitän ca. 150–250 k€/Jahr (Kosten der Ausbildung bis 100 k€, teils vom Arbeitgeber übernommen).','Top-Gehalt, Reisen, hohes Prestige, wenig Büroalltag.','Hohe Ausbildungskosten/Risiko, Krisenanfälligkeit, Schichtdienst, gesundheitliche Auflagen.'],
+  ['🛠️','Ausbildung + Weiterbildung (Meister/Techniker)','Duale Ausbildung (z.B. Fachinformatiker/in, Industriemechaniker/in, Elektroniker/in) → Meister/Techniker/Bachelor Professional.','Mittlerer Schulabschluss/Abitur, Betriebsplatz.','Ausbildung ca. 900–1.300 €/Monat; Fachkraft 38–55 k€; Meister/Techniker 50–80 k€; selbstständig deutlich mehr.','Früh Geld verdienen, praxisnah, sehr gute Nachfrage, Meisterbrief = Bachelor-Niveau (DQR 6).','Weniger akademisches Prestige, körperliche Arbeit in manchen Berufen.'],
+  ['🏗️','Handwerksbetrieb gründen / übernehmen','Ausbildung → Meister → Selbstständigkeit oder Betriebsübernahme.','Meisterbrief (in vielen Gewerken Pflicht), Kapital, Unternehmergeist.','Sehr variabel: 40–150 k€+ je nach Betriebsgröße; Nachfolgeprämien möglich.','Unabhängigkeit, krisenfeste Nachfrage (Fachkräftemangel), Vermögensaufbau durch Betrieb.','Unternehmerisches Risiko, lange Arbeitstage, Verantwortung für Mitarbeiter.'],
+  ['🚀','Unternehmensgründung (Startup/E-Commerce/Brand)','Idee → Validierung → Aufbau (oft neben Studium/Dienst). Förderungen: EXIST-Gründerstipendium, KfW, Business Angels.','Marktwissen, Verkauf, Durchhaltevermögen; für Skalierung oft Team + Kapital.','Von 0 bis unbegrenzt; Mehrheit der Gründungen scheitert in den ersten Jahren, einzelne skalieren stark.','Unbegrenztes Potenzial, Eigentum/Brand-Equity, maximale Selbstbestimmung.','Hohe Ausfallrate, Einkommen unsicher, hoher Einsatz. Sinnvoll als Kombination mit Studium/Anstellung (Risiko begrenzen).'],
+  ['🚒','Berufsfeuerwehr / Rettungsdienst','Ausbildung zum/zur Brandmeister/in (mittlerer/gehobener Dienst) oder Notfallsanitäter/in (3 Jahre).','Handwerksberuf/Sanitäter-Ausbildung, Sporttest, körperliche Eignung.','Brandmeister (A7–A9) ca. 2.800–3.800 €/Monat, Notfallsanitäter ca. 3.000–3.800 €.','Verbeamtung, sinnstiftend, Teamgeist.','Schichtdienst, körperlich und psychisch belastend, begrenzte Karriere.']
+];
+
+// ==================== v2: UNI-SEITE, MERCH, MINIJOBS, GAST-RECHNER ====================
+// >>> Admin-Zugang: trage hier DEINE Login-E-Mail ein (nur diese sieht die Admin-Formulare). Echte Absicherung: RLS-Policy in supabase-setup.sql
+var ADMIN_EMAILS=['DEINE@EMAIL.DE'];
+S.uniQ=S.uniQ||''; S.uniSort=S.uniSort||'emp'; S.merchCat='all'; S.jobCat='all'; S.jobType='all'; S.jobQ=''; S.jobCity=''; S.adm={}; S.admOpen={};
+
+function isAdmin(){ return !!(S.user&&!S.user.guest&&S.user.email&&ADMIN_EMAILS.some(function(a){return a.toLowerCase()===S.user.email.toLowerCase();})); }
+function dkc(a,b){ return S.dark?a:b; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function safeUrl(u){ u=String(u||'').trim(); return /^(https?:\/\/|mailto:)/i.test(u)?u:''; }
+function parseSal(s){ var p=(s||'').split('-'); return {lo:+p[0]||0,hi:+p[1]||0}; }
+function fmtSal(s){ return s.lo+'–'+s.hi+' k€'; }
+
+// ---- Daten anreichern / parsen ----
+(function(){
+  var map={};
+  DEG_ENRICH.split('\n').forEach(function(l){ var f=l.split('|'); if(f.length<7)return; map[f[0]]={emp:+f[1],sal:parseSal(f[2]),jobs:f[3].split(';'),pro:f[4],con:f[5],more:f[6]}; });
+  DEGREES_LIST.forEach(function(d){ var e=map[d.name]; if(e){ d.emp=e.emp; d.sal=e.sal; d.jobs=e.jobs; d.pro=e.pro; d.con=e.con; d.more=e.more; } else { d.emp=d.emp||5; d.sal=d.sal||{lo:35,hi:65}; d.jobs=d.jobs||[]; d.pro=d.pro||''; d.con=d.con||''; d.more=d.more||''; } });
+  NEW_BACHELORS.split('\n').forEach(function(l){ var f=l.split('|'); if(f.length<13)return; var r=f[4];
+    DEGREES_LIST.push({icon:f[0],name:f[1],nc:f[2],rating:+f[3],riasec:{R:+r[0]/10,I:+r[1]/10,A:+r[2]/10,S:+r[3]/10,E:+r[4]/10,C:+r[5]/10},desc:f[5],specializations:f[6].split(';'),emp:+f[7],sal:parseSal(f[8]),jobs:f[9].split(';'),pro:f[10],con:f[11],more:f[12],reasoning:''}); });
+  DEGREES_LIST.sort(function(a,b){return a.name.localeCompare(b.name,'de');});
+})();
+var MASTERS=[];
+MASTERS_RAW.split('\n').forEach(function(l){ var f=l.split('|'); if(f.length<9)return; MASTERS.push({icon:f[0],name:f[1],zugang:f[2],emp:+f[3],sal:parseSal(f[4]),jobs:f[5].split(';'),pro:f[6],con:f[7],more:f[8]}); });
+
+// ---- Karten ----
+function empColor(v){ return v>=8?'#059669':(v>=6?'#d97706':'#dc2626'); }
+function empBar(v){ return '<div style="flex:1;min-width:130px"><div style="font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:.4px">EMPLOYABILITY</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:6px;border-radius:3px;background:'+dkc('#334155','#e2e8f0')+'"><div style="width:'+(v*10)+'%;height:100%;border-radius:3px;background:'+empColor(v)+'"></div></div><b style="font-size:12px;color:'+empColor(v)+'">'+v+'/10</b></div></div>'; }
+function chipsHtml(arr){ return arr.map(function(s){return '<span style="background:'+dkc('#334155','#f1f5f9')+';padding:4px 10px;border-radius:100px;font-size:11px;font-weight:600">'+s+'</span>';}).join(''); }
+function uniItemCard(it,key){
+  var open=!!S.uniDegreeOpen[key];
+  var card=document.createElement('div'); card.style.cssText='margin-bottom:8px;border-radius:12px;border:1px solid '+dkc('#334155','#e2e8f0')+';overflow:hidden';
+  var hd=document.createElement('div'); hd.style.cssText='padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;background:'+dkc('#1e293b','#f8fafc');
+  hd.innerHTML='<span style="font-size:20px">'+it.icon+'</span><div style="flex:1;min-width:0"><b style="font-size:13px;display:block">'+it.name+'</b><span style="font-size:11px;color:#64748b">💼 '+it.emp+'/10 · 💶 '+fmtSal(it.sal)+'</span></div>'+(it.rating?'<span style="font-size:12px;font-weight:800;color:#059669">⭐ '+it.rating+'</span>':'')+'<span style="font-size:14px;color:#94a3b8;transform:rotate('+(open?'180deg':'0deg')+')">▾</span>';
+  hd.onclick=function(){ S.uniDegreeOpen[key]=!S.uniDegreeOpen[key]; render(); };
+  card.appendChild(hd);
+  if(open){
+    var b=document.createElement('div'); b.style.cssText='padding:14px;border-top:1px solid '+dkc('#334155','#e2e8f0')+';font-size:13px;line-height:1.6';
+    var h='';
+    if(it.desc) h+='<p style="margin:0 0 8px">'+it.desc+'</p>';
+    if(it.more) h+='<p style="margin:0 0 12px;color:'+dkc('#cbd5e1','#475569')+'">'+it.more+'</p>';
+    h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px">'+empBar(it.emp)+'<div style="flex:1;min-width:130px"><div style="font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:.4px">GEHALT BRUTTO/JAHR</div><div style="font-weight:800;font-size:14px;margin-top:2px">'+fmtSal(it.sal)+'</div><div style="font-size:10.5px;color:#94a3b8">Einstieg → nach ca. 10 Jahren</div></div></div>';
+    h+='<div style="font-size:12px;margin-bottom:10px"><b>'+(it.zugang?'Zugang':'Ø NC')+':</b> '+(it.zugang||it.nc)+'</div>';
+    if(it.jobs&&it.jobs.length) h+='<div style="font-size:12px;font-weight:700;margin-bottom:4px">Typische Jobs:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'+chipsHtml(it.jobs)+'</div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px">';
+    if(it.pro) h+='<div style="background:'+dkc('#0f2e22','#ecfdf5')+';border:1px solid '+dkc('#134e3a','#a7f3d0')+';border-radius:10px;padding:10px 12px"><div style="font-size:11.5px;font-weight:800;color:#059669;margin-bottom:3px">✅ Vorteile</div><div style="font-size:12px">'+it.pro+'</div></div>';
+    if(it.con) h+='<div style="background:'+dkc('#2d1515','#fef2f2')+';border:1px solid '+dkc('#5b2121','#fecaca')+';border-radius:10px;padding:10px 12px"><div style="font-size:11.5px;font-weight:800;color:#dc2626;margin-bottom:3px">⚠️ Nachteile / Risiken</div><div style="font-size:12px">'+it.con+'</div></div>';
+    h+='</div>';
+    if(it.reasoning) h+='<div style="background:'+dkc('#1e293b','#f8fafc')+';border-radius:10px;padding:10px 12px;margin-bottom:10px"><div style="font-size:11.5px;font-weight:800;color:#059669;margin-bottom:3px">⭐ Gesamtbewertung '+it.rating+'/10</div><div style="font-size:12px">'+it.reasoning+'</div></div>';
+    if(it.specializations&&it.specializations.length) h+='<div style="font-size:12px;font-weight:700;margin-bottom:4px">Spezialisierungen:</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+chipsHtml(it.specializations)+'</div>';
+    b.innerHTML=h; card.appendChild(b);
+  }
+  return card;
+}
+function uniList(items,kind){
+  var wrap=document.createElement('div');
+  var q=document.createElement('input'); q.id='uni-q'; q.className='wide-inp'; q.placeholder='🔍 Studiengang suchen…'; q.value=S.uniQ; q.style.marginBottom='8px';
+  q.oninput=function(){ S.uniQ=q.value; render(); }; wrap.appendChild(q);
+  var sr=document.createElement('div'); sr.className='no-scroll'; sr.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-bottom:10px';
+  [['emp','💼 Employability'],['sal','💶 Gehalt'],['rating','⭐ Bewertung'],['name','A–Z']].forEach(function(o){
+    if(o[0]==='rating'&&kind==='ma')return;
+    var a=S.uniSort===o[0]; var bt=document.createElement('button'); bt.textContent=o[1];
+    bt.style.cssText='white-space:nowrap;padding:6px 12px;border-radius:100px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:'+(a?'#059669':dkc('#1e293b','#f1f5f9'))+';color:'+(a?'#fff':dkc('#94a3b8','#64748b'));
+    bt.onclick=function(){ S.uniSort=o[0]; render(); }; sr.appendChild(bt);
+  });
+  wrap.appendChild(sr);
+  var ql=S.uniQ.trim().toLowerCase();
+  var list=items.filter(function(d){ return !ql||(d.name+' '+(d.jobs||[]).join(' ')).toLowerCase().indexOf(ql)!==-1; });
+  var s=S.uniSort;
+  list.sort(function(a,b){
+    if(s==='name') return a.name.localeCompare(b.name,'de');
+    if(s==='sal') return (b.sal.lo+b.sal.hi)-(a.sal.lo+a.sal.hi);
+    if(s==='rating'&&kind!=='ma') return (b.rating||0)-(a.rating||0)||b.emp-a.emp;
+    return b.emp-a.emp||(b.sal.lo+b.sal.hi)-(a.sal.lo+a.sal.hi);
+  });
+  var cnt=document.createElement('div'); cnt.style.cssText='font-size:11px;color:#94a3b8;margin-bottom:8px'; cnt.textContent=list.length+' Ergebnisse'; wrap.appendChild(cnt);
+  list.forEach(function(d){ wrap.appendChild(uniItemCard(d,kind+':'+d.name)); });
+  if(!list.length) wrap.appendChild(mk('<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">Nichts gefunden.</div>'));
+  return wrap;
+}
+function buildUniDegrees(){
+  var w=document.createElement('div');
+  w.appendChild(mk('<div style="font-size:11px;color:#94a3b8;margin-bottom:12px;line-height:1.5">'+DEGREES_LIST.length+' Bachelor-/Staatsexamens-Studiengänge. NC, Gehalt und Employability sind grobe Richtwerte (Brutto-Jahresgehalt in k€, Berufseinstieg bis nach ca. 10 Jahren) und schwanken je Hochschule, Branche und Jahr. Employability = wie leicht und schnell Absolventen eine passende Stelle finden. Tippe eine Karte an.</div>'));
+  w.appendChild(uniList(DEGREES_LIST,'ba')); return w;
+}
+function buildUniMasters(){
+  var w=document.createElement('div');
+  w.appendChild(mk('<div style="font-size:11px;color:#94a3b8;margin-bottom:12px;line-height:1.5">'+MASTERS.length+' beliebte Master-Programme. Richtwerte für Gehalt und Jobchancen; Zugangsbedingungen variieren je Hochschule. Ein Master lohnt sich v.a. in Naturwissenschaften, Technik, Finance und wenn du forschen oder führen willst.</div>'));
+  w.appendChild(uniList(MASTERS,'ma')); return w;
+}
+function buildUniLevels(){
+  var w=document.createElement('div');
+  w.appendChild(mk('<div style="font-size:12px;line-height:1.6;margin-bottom:12px;background:'+dkc('#1e293b','#eff6ff')+';border-radius:12px;padding:12px 14px"><b>Faustregel:</b> Bachelor = Einstieg & Grundlagen. Master = Spezialisierung & höherer Einstieg. Promotion = Forschung & Expertentitel. MBA = Management-Sprung mit Berufserfahrung. Duales Studium = Geld + Praxis ab Tag 1.</div>'));
+  LEVELS.forEach(function(l){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='padding:14px;margin-bottom:10px';
+    c.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:24px">'+l[0]+'</span><div><b style="font-size:14px">'+l[1]+'</b><div style="font-size:11px;color:#059669;font-weight:700">⏱ '+l[2]+'</div></div></div><p style="font-size:12.5px;line-height:1.6;margin:0 0 8px">'+l[3]+'</p><div style="font-size:12px;line-height:1.6;margin-bottom:6px"><b>🛤 Karriereweg:</b> '+l[4]+'</div><div style="font-size:12px;line-height:1.6;color:'+dkc('#cbd5e1','#475569')+'"><b>⚖️ Unterschied / Hinweis:</b> '+l[5]+'</div>';
+    w.appendChild(c);
+  });
+  return w;
+}
+function buildUniAlt(){
+  var w=document.createElement('div');
+  w.appendChild(mk('<div style="font-size:11px;color:#94a3b8;margin-bottom:12px;line-height:1.5">Karrierewege jenseits des klassischen Uni-Studiums. Gehälter sind Richtwerte (Brutto) und ändern sich mit Besoldungsreformen – aktuelle Zahlen immer bei der Quelle prüfen (z.B. bundeswehrkarriere.de, Polizei-Karriereportale des Landes).</div>'));
+  ALT_PATHS.forEach(function(p){
+    var key='alt:'+p[1]; var open=!!S.uniDegreeOpen[key];
+    var card=document.createElement('div'); card.style.cssText='margin-bottom:8px;border-radius:12px;border:1px solid '+dkc('#334155','#e2e8f0')+';overflow:hidden';
+    var hd=document.createElement('div'); hd.style.cssText='padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;background:'+dkc('#1e293b','#f8fafc');
+    hd.innerHTML='<span style="font-size:20px">'+p[0]+'</span><b style="font-size:13px;flex:1">'+p[1]+'</b><span style="font-size:14px;color:#94a3b8;transform:rotate('+(open?'180deg':'0deg')+')">▾</span>';
+    hd.onclick=function(){ S.uniDegreeOpen[key]=!S.uniDegreeOpen[key]; render(); };
+    card.appendChild(hd);
+    if(open){ var b=document.createElement('div'); b.style.cssText='padding:14px;border-top:1px solid '+dkc('#334155','#e2e8f0')+';font-size:12.5px;line-height:1.65';
+      b.innerHTML='<p style="margin:0 0 8px"><b>🛤 Weg:</b> '+p[2]+'</p><p style="margin:0 0 8px"><b>📋 Voraussetzungen:</b> '+p[3]+'</p><p style="margin:0 0 10px"><b>💶 Verdienst:</b> '+p[4]+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"><div style="background:'+dkc('#0f2e22','#ecfdf5')+';border-radius:10px;padding:10px 12px"><div style="font-weight:800;color:#059669;font-size:11.5px;margin-bottom:3px">✅ Vorteile</div>'+p[5]+'</div><div style="background:'+dkc('#2d1515','#fef2f2')+';border-radius:10px;padding:10px 12px"><div style="font-weight:800;color:#dc2626;font-size:11.5px;margin-bottom:3px">⚠️ Nachteile</div>'+p[6]+'</div></div>';
+      card.appendChild(b); }
+    w.appendChild(card);
+  });
+  return w;
+}
+function buildUniApp(){
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  var back=document.createElement('button'); back.style.cssText='background:none;border:none;color:#1d4ed8;font-weight:700;font-size:13px;cursor:pointer;padding:0;margin-bottom:12px';
+  back.textContent='← Zurück zum Dashboard'; back.onclick=function(){ setTab('home'); }; d.appendChild(back);
+  d.appendChild(mk('<div style="margin-bottom:16px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🎓 Uni & Karriere</h2><p style="color:#64748b;font-size:12px;margin:0">Studiengänge, Master, Abschlüsse, Alternativen, Finanzierung und Bewerbung.</p></div>'));
+  var tabDefs=[{id:'test',label:'🧭 Test'},{id:'degrees',label:'📖 Bachelor'},{id:'masters',label:'🎓 Master'},{id:'levels',label:'🔎 Abschlüsse'},{id:'alt',label:'🪖 Alternativen'},{id:'funding',label:'💰 Stipendien'},{id:'motivation',label:'✍️ Motivation'},{id:'howto',label:'📝 Bewerbung'}];
+  var tabBar=document.createElement('div'); tabBar.className='no-scroll'; tabBar.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;padding-bottom:2px';
+  tabDefs.forEach(function(t){ var a=S.uniAppTab===t.id; var b=document.createElement('button');
+    b.style.cssText='white-space:nowrap;padding:8px 14px;border-radius:10px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:'+(a?'#059669':dkc('#1e293b','#f1f5f9'))+';color:'+(a?'#fff':dkc('#94a3b8','#64748b'));
+    b.textContent=t.label; b.onclick=function(){ S.uniAppTab=t.id; render(); }; tabBar.appendChild(b); });
+  d.appendChild(tabBar);
+  var c=document.createElement('div'), t=S.uniAppTab;
+  if(t==='test') c.appendChild(buildUniTest()); else if(t==='degrees') c.appendChild(buildUniDegrees()); else if(t==='masters') c.appendChild(buildUniMasters());
+  else if(t==='levels') c.appendChild(buildUniLevels()); else if(t==='alt') c.appendChild(buildUniAlt());
+  else if(t==='funding') c.appendChild(buildUniFunding()); else if(t==='motivation') c.appendChild(buildUniMotivation()); else if(t==='howto') c.appendChild(buildUniHowTo());
+  d.appendChild(c); return d;
+}
+
+// ---- Navigation (scrollbar auf dem Handy) ----
+var GUEST_TABS=['home','calc','uniapp','minijobs','merch'];
+function setTab(t){
+  if(isDemo()&&t==='quiz'){ promptSignup(); return; }
+  if(S.user&&S.user.guest&&GUEST_TABS.indexOf(t)===-1){ promptSignup('register'); return; }
+  S.tab=t; render();
+}
+function buildNav(){
+  var nav=document.createElement('div'); nav.className='app-nav no-scroll'; nav.style.background=dkc('#0f172a','#fff');
+  [{id:'home',icon:'🏠',lbl:'Home'},{id:'calc',icon:'📊',lbl:'Rechner'},{id:'uniapp',icon:'🎓',lbl:'Uni'},{id:'subs',icon:'📚',lbl:'Fächer'},{id:'quiz',icon:'✏️',lbl:'Üben'},{id:'ai',icon:'🤖',lbl:'KI'},{id:'minijobs',icon:'💼',lbl:'Jobs'},{id:'merch',icon:'🛍️',lbl:'Merch'},{id:'prog',icon:'📈',lbl:'Stats'}].forEach(function(item){
+    var a=S.tab===item.id; var col=a?dkc('#60a5fa','#1d4ed8'):dkc('#64748b','#94a3b8');
+    var btn=document.createElement('button'); btn.className='nav-item'+(a?' active':''); btn.style.color=col;
+    var ic=document.createElement('div'); ic.className='nav-icon'; ic.textContent=item.icon;
+    var lb=document.createElement('span'); lb.style.cssText='font-size:10px;font-weight:600;margin-top:1px'; lb.textContent=item.lbl;
+    btn.appendChild(ic); btn.appendChild(lb); btn.onclick=function(){ setTab(item.id); }; nav.appendChild(btn);
+  });
+  return nav;
+}
+
+// ---- Gast-Modus: Rechner ohne Konto ----
+function startGuestCalc(){ S.user={name:'Gast',email:'',bundesland:'Nordrhein-Westfalen',premium:false,guest:true}; S.tab='calc'; go('main'); }
+function guestBar(d){
+  if(!(S.user&&S.user.guest)) return;
+  var b=document.createElement('div'); b.style.cssText='background:'+dkc('#0f2e22','#ecfdf5')+';border:1px solid '+dkc('#134e3a','#a7f3d0')+';border-radius:12px;padding:12px 14px;margin-bottom:14px';
+  b.innerHTML='<div style="font-size:12px;color:'+dkc('#86efac','#065f46')+';margin-bottom:8px;line-height:1.5">✅ <b>Kostenlos & ohne Konto.</b> Deine Noten bleiben in diesem Browser gespeichert. Mit Konto werden sie geräteübergreifend gesichert.</div>';
+  var row=document.createElement('div'); row.style.cssText='display:flex;gap:8px;align-items:center';
+  var sel=document.createElement('select'); sel.className='wide-inp'; sel.style.flex='1';
+  BL_NAMES.forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; if(S.user.bundesland===n)o.selected=true; sel.appendChild(o); });
+  sel.onchange=function(){ S.user.bundesland=sel.value; render(); };
+  var rb=document.createElement('button'); rb.className='btn-sm btn-blue-sm'; rb.style.padding='10px 12px'; rb.textContent='Konto'; rb.onclick=function(){ promptSignup('register'); };
+  row.appendChild(sel); row.appendChild(rb); b.appendChild(row); d.appendChild(b);
+}
+
+// ---- Supabase-Listen (Merch & Minijobs) ----
+var MERCH_FALLBACK=[]; // Optional: Beispiel-Einträge, falls Supabase nicht erreichbar: {id:'x',title:'Abi-Hoodie',category:'Abi-Kleidung',price:'39,90 €',description:'…',image_url:'',buy_url:'',available:true}
+var JOBS_FALLBACK=[];
+function loadTable(table,key,fallback){
+  if(S[key+'State']) return; S[key+'State']='loading';
+  (async function(){
+    var rows=null;
+    try{ if(sb){ var r=await sb.from(table).select('*').order('created_at',{ascending:false}); if(!r.error&&r.data) rows=r.data; } }catch(e){}
+    S[key]=rows||fallback; S[key+'State']='done'; render();
+  })();
+}
+function reloadTable(key){ S[key+'State']=null; render(); }
+var ADM_FIELDS={
+  merch_items:[['title','Titel *','text'],['category','Kategorie','select',['Abi-Kleidung','Andenken','Sonstiges']],['price','Preis (z.B. 29,90 €)','text'],['image_url','Bild-URL (https://…)','text'],['buy_url','Kauf-Link (https://… oder mailto:…)','text'],['description','Beschreibung','textarea'],['available','Verfügbar','checkbox']],
+  minijobs:[['title','Jobtitel *','text'],['company','Firma','text'],['city','Ort','text'],['plz','PLZ','text'],['pay','Bezahlung (z.B. 13,50 €/h)','text'],['hours','Stunden (z.B. 8 h/Woche)','text'],['category','Kategorie','select',['Gastro','Handel','Nachhilfe','Büro/IT','Event','Lager/Logistik','Sonstiges']],['related','Passt zu einem Studienfach','checkbox'],['field','Studienfach (falls passend)','text'],['description','Beschreibung','textarea'],['apply_url','Bewerbungs-Link (https://… oder mailto:…)','text']]
+};
+var ADM_DEFAULT={merch_items:{category:'Abi-Kleidung',available:true},minijobs:{category:'Gastro',related:false}};
+function adminPanel(table,key,label){
+  var box=document.createElement('div'); box.className='card'; box.style.cssText='padding:14px;margin-bottom:14px;border:2px dashed #7c3aed';
+  var open=!!S.admOpen[table];
+  var hd=document.createElement('button'); hd.className='btn-gray'; hd.style.cssText='width:100%;font-size:13px'; hd.textContent=(open?'▾ ':'➕ ')+'Admin: '+label+' hinzufügen'; hd.onclick=function(){ S.admOpen[table]=!S.admOpen[table]; render(); }; box.appendChild(hd);
+  if(open){
+    var st=S.adm[table]=S.adm[table]||Object.assign({},ADM_DEFAULT[table]);
+    ADM_FIELDS[table].forEach(function(f){
+      var lab=document.createElement('label'); lab.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; lab.textContent=f[1]; var el;
+      if(f[2]==='checkbox'){ el=document.createElement('input'); el.type='checkbox'; el.checked=!!st[f[0]]; el.onchange=function(){ st[f[0]]=el.checked; }; lab.style.display='flex'; lab.style.gap='8px'; lab.style.alignItems='center'; lab.insertBefore(el,lab.firstChild); box.appendChild(lab); return; }
+      if(f[2]==='select'){ el=document.createElement('select'); el.className='wide-inp'; f[3].forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; if(st[f[0]]===o)op.selected=true; el.appendChild(op); }); el.onchange=function(){ st[f[0]]=el.value; }; }
+      else if(f[2]==='textarea'){ el=document.createElement('textarea'); el.className='wide-inp'; el.rows=3; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
+      else { el=document.createElement('input'); el.className='wide-inp'; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
+      el.id='adm-'+table+'-'+f[0]; box.appendChild(lab); box.appendChild(el);
+    });
+    var sv=document.createElement('button'); sv.className='btn-blue'; sv.style.cssText='width:100%;margin-top:14px'; sv.textContent='💾 Speichern';
+    sv.onclick=async function(){
+      var o={}; for(var k in st){ o[k]=(typeof st[k]==='string'&&st[k].trim()==='')?null:st[k]; }
+      if(!o.title){ showToastMsg('Titel fehlt'); return; }
+      if(!sb){ showToastMsg('Keine Verbindung zu Supabase'); return; }
+      sv.disabled=true; var r=await sb.from(table).insert(o); sv.disabled=false;
+      if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
+      S.adm[table]=null; S.admOpen[table]=false; showToastMsg('✅ Gespeichert'); reloadTable(key);
+    };
+    box.appendChild(sv);
+  }
+  return box;
+}
+async function admDelete(table,id,key){ if(!confirm('Wirklich löschen?'))return; var r=await sb.from(table).delete().eq('id',id); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; } reloadTable(key); }
+async function admToggle(table,id,field,val,key){ var p={}; p[field]=val; var r=await sb.from(table).update(p).eq('id',id); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; } reloadTable(key); }
+function filterChips(opts,cur,onPick){
+  var row=document.createElement('div'); row.className='no-scroll'; row.style.cssText='display:flex;gap:6px;overflow-x:auto;margin-bottom:10px';
+  opts.forEach(function(o){ var a=cur===o[0]; var b=document.createElement('button'); b.textContent=o[1];
+    b.style.cssText='white-space:nowrap;padding:6px 12px;border-radius:100px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:'+(a?'#1d4ed8':dkc('#1e293b','#f1f5f9'))+';color:'+(a?'#fff':dkc('#94a3b8','#64748b'));
+    b.onclick=function(){ onPick(o[0]); }; row.appendChild(b); });
+  return row;
+}
+function emptyBox(txt){ return mk('<div class="card" style="padding:28px 18px;text-align:center;color:#64748b;font-size:13px;line-height:1.6">'+txt+'</div>'); }
+
+// ---- Merch ----
+function buildMerch(){
+  loadTable('merch_items','merch',MERCH_FALLBACK);
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛍️ Abi-Merch</h2><p style="color:#64748b;font-size:12px;margin:0">Abi-Kleidung, Andenken und Erinnerungsstücke für deinen Jahrgang.</p></div>'));
+  if(isAdmin()) d.appendChild(adminPanel('merch_items','merch','Merch-Artikel'));
+  var items=S.merch||[];
+  d.appendChild(filterChips([['all','Alle'],['Abi-Kleidung','👕 Kleidung'],['Andenken','🎓 Andenken'],['Sonstiges','✨ Sonstiges']],S.merchCat,function(v){ S.merchCat=v; render(); }));
+  if(S.merchState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
+  var list=items.filter(function(m){ return S.merchCat==='all'||m.category===S.merchCat; });
+  if(!list.length){ d.appendChild(emptyBox('🎓 <b>Bald verfügbar.</b><br>Hier erscheinen demnächst Abi-Pullis, Shirts und Andenken.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um den ersten Artikel anzulegen.':''))); return d; }
+  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px';
+  list.forEach(function(m){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='overflow:hidden;display:flex;flex-direction:column';
+    var img=safeUrl(m.image_url)&&/^https?:/i.test(m.image_url)?'<img src="'+esc(m.image_url)+'" alt="'+esc(m.title)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">':'<div style="width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>';
+    var sold=m.available===false;
+    c.innerHTML=img+'<div style="padding:12px;display:flex;flex-direction:column;gap:4px;flex:1"><span class="badge b-blue" style="align-self:flex-start">'+esc(m.category||'Merch')+'</span><b style="font-size:13px">'+esc(m.title)+'</b>'+(m.price?'<div style="font-weight:800;color:#1d4ed8;font-size:14px">'+esc(m.price)+'</div>':'')+(m.description?'<div style="font-size:11.5px;color:#64748b;line-height:1.5">'+esc(m.description)+'</div>':'')+'</div>';
+    var inner=c.lastChild; var url=safeUrl(m.buy_url);
+    var btn=document.createElement('button'); btn.className=sold||!url?'btn-gray':'btn-blue'; btn.style.cssText='width:100%;font-size:12px;padding:10px;margin-top:6px'; btn.textContent=sold?'Ausverkauft':(url?'Bestellen':'Bald verfügbar'); btn.disabled=sold||!url;
+    if(url&&!sold) btn.onclick=function(){ window.open(url,'_blank','noopener'); };
+    inner.appendChild(btn);
+    if(isAdmin()){ var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:6px;margin-top:6px';
+      var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.style.flex='1'; t.textContent=sold?'Wieder verfügbar':'Ausverkauft'; t.onclick=function(){ admToggle('merch_items',m.id,'available',sold,'merch'); };
+      var x=document.createElement('button'); x.className='btn-sm btn-red-sm'; x.textContent='🗑'; x.onclick=function(){ admDelete('merch_items',m.id,'merch'); };
+      ar.appendChild(t); ar.appendChild(x); inner.appendChild(ar); }
+    grid.appendChild(c);
+  });
+  d.appendChild(grid); return d;
+}
+
+// ---- Minijobs ----
+function buildMinijobs(){
+  loadTable('minijobs','minijobs',JOBS_FALLBACK);
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">💼 Minijobs & Nebenjobs</h2><p style="color:#64748b;font-size:12px;margin:0">Finde Jobs in deiner Nähe – passend zu deinem Studium oder einfach zum Geldverdienen.</p></div>'));
+  if(isAdmin()) d.appendChild(adminPanel('minijobs','minijobs','Minijob'));
+  var row=document.createElement('div'); row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px';
+  var q=document.createElement('input'); q.id='job-q'; q.className='wide-inp'; q.placeholder='🔍 Stichwort / Studienfach'; q.value=S.jobQ; q.oninput=function(){ S.jobQ=q.value; render(); };
+  var ci=document.createElement('input'); ci.id='job-city'; ci.className='wide-inp'; ci.placeholder='📍 Ort oder PLZ'; ci.value=S.jobCity; ci.oninput=function(){ S.jobCity=ci.value; render(); };
+  row.appendChild(q); row.appendChild(ci); d.appendChild(row);
+  d.appendChild(filterChips([['all','Alle'],['related','🎓 Studienbezug'],['unrelated','💶 Egal welcher Job']],S.jobType,function(v){ S.jobType=v; render(); }));
+  d.appendChild(filterChips([['all','Alle Kategorien'],['Gastro','🍽 Gastro'],['Handel','🛒 Handel'],['Nachhilfe','📚 Nachhilfe'],['Büro/IT','💻 Büro/IT'],['Event','🎉 Event'],['Lager/Logistik','📦 Lager'],['Sonstiges','✨ Sonstiges']],S.jobCat,function(v){ S.jobCat=v; render(); }));
+  if(S.minijobsState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
+  var ql=S.jobQ.trim().toLowerCase(), cl=S.jobCity.trim().toLowerCase();
+  var list=(S.minijobs||[]).filter(function(j){
+    if(j.active===false&&!isAdmin()) return false;
+    if(S.jobCat!=='all'&&j.category!==S.jobCat) return false;
+    if(S.jobType==='related'&&!j.related) return false;
+    if(S.jobType==='unrelated'&&j.related) return false;
+    if(ql&&((j.title||'')+' '+(j.company||'')+' '+(j.field||'')+' '+(j.description||'')).toLowerCase().indexOf(ql)===-1) return false;
+    if(cl&&((j.city||'').toLowerCase().indexOf(cl)===-1&&String(j.plz||'').indexOf(cl)!==0)) return false;
+    return true;
+  });
+  if(!list.length){ d.appendChild(emptyBox('💼 <b>Keine Jobs gefunden.</b><br>Neue Angebote kommen laufend dazu – probiere andere Filter oder schau bald wieder vorbei.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um das erste Angebot anzulegen.':''))); return d; }
+  list.forEach(function(j){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='padding:14px;margin-bottom:10px';
+    var url=safeUrl(j.apply_url);
+    c.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b style="font-size:14px">'+esc(j.title)+'</b><div style="font-size:12px;color:#64748b;margin-top:2px">'+esc(j.company||'')+(j.company&&(j.city||j.plz)?' · ':'')+(j.plz||j.city?'📍 '+esc((j.plz?j.plz+' ':'')+(j.city||'')):'')+'</div></div>'+(j.pay?'<div style="font-weight:800;color:#059669;font-size:13px;white-space:nowrap">'+esc(j.pay)+'</div>':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><span class="badge b-gray">'+esc(j.category||'Sonstiges')+'</span>'+(j.hours?'<span class="badge b-gray">⏱ '+esc(j.hours)+'</span>':'')+(j.related?'<span class="badge b-green">🎓 '+esc(j.field||'Studienbezug')+'</span>':'<span class="badge b-orange">💶 Fachfremd</span>')+(j.active===false?'<span class="badge b-red">inaktiv</span>':'')+'</div>'+(j.description?'<div style="font-size:12.5px;line-height:1.6;color:'+dkc('#cbd5e1','#475569')+'">'+esc(j.description)+'</div>':'');
+    var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var ab=document.createElement('button'); ab.className=url?'btn-blue':'btn-gray'; ab.style.cssText='flex:1;font-size:12px;padding:10px'; ab.textContent=url?'Jetzt bewerben':'Kein Link hinterlegt'; ab.disabled=!url; if(url) ab.onclick=function(){ window.open(url,'_blank','noopener'); };
+    ar.appendChild(ab);
+    if(isAdmin()){ var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.textContent=j.active===false?'Aktivieren':'Deaktivieren'; t.onclick=function(){ admToggle('minijobs',j.id,'active',j.active===false,'minijobs'); };
+      var x=document.createElement('button'); x.className='btn-sm btn-red-sm'; x.textContent='🗑'; x.onclick=function(){ admDelete('minijobs',j.id,'minijobs'); }; ar.appendChild(t); ar.appendChild(x); }
+    c.appendChild(ar); d.appendChild(c);
+  });
+  return d;
 }
 
 async function hydrateFromSession(session){
