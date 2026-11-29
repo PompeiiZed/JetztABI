@@ -124,6 +124,11 @@ body.dark .app-nav{border-top-color:#1e293b}
   .app-nav .nav-item{flex:0 0 auto;min-width:64px}
 }
 @media (min-width:768px){ .app-nav{overflow-y:auto} .app-nav::-webkit-scrollbar{display:none} }
+
+/* v3: kein Auto-Zoom auf dem Handy (iOS zoomt bei Schrift < 16px), Pinch-Zoom bleibt möglich */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{touch-action:manipulation}
+@media (max-width:767px){ input,select,textarea,.grade-inp,.wide-inp{font-size:16px !important} }
 </style>
 </head>
 <body>
@@ -178,9 +183,11 @@ function promptSignup(mode){ S.user=null; S.page='auth'; S.authMode=mode||'regis
 
 // ==================== CALC STATE PERSISTENCE ====================
 var CALC_STORAGE_KEY='abiRechnerState_v1';
+function nsKey(b){ return b+'_'+((S.user&&S.user.id)?S.user.id:'guest'); }
 function saveCalcState(){
   try{
-    localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({
+    if(!S.user) return;
+    localStorage.setItem(nsKey(CALC_STORAGE_KEY), JSON.stringify({
       calcSubjects:S.calcSubjects, calcExams:S.calcExams,
       calcSeminarEnabled:S.calcSeminarEnabled, calcSeminar:S.calcSeminar,
       calcNextId:S.calcNextId
@@ -189,7 +196,7 @@ function saveCalcState(){
 }
 function loadCalcState(){
   try{
-    var raw=localStorage.getItem(CALC_STORAGE_KEY);
+    var raw=localStorage.getItem(nsKey(CALC_STORAGE_KEY));
     if(!raw)return;
     var d=JSON.parse(raw);
     if(d.calcSubjects&&d.calcSubjects.length)S.calcSubjects=d.calcSubjects;
@@ -199,7 +206,6 @@ function loadCalcState(){
     if(d.calcNextId)S.calcNextId=d.calcNextId;
   }catch(e){}
 }
-loadCalcState();
 
 // ==================== PROGRESS / GAMIFICATION PERSISTENCE ====================
 var PROGRESS_STORAGE_KEY='abiProgressState_v1';
@@ -207,7 +213,8 @@ function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMo
 function parseDateStr(s){ var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
 function saveProgressState(){
   try{
-    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({
+    if(!S.user) return;
+    localStorage.setItem(nsKey(PROGRESS_STORAGE_KEY), JSON.stringify({
       activityLog:S.activityLog, xp:S.xp, topicsLearned:S.topicsLearned,
       flashcardsReviewed:S.flashcardsReviewed, cardsToday:S.cardsToday,
       cardsTodayDate:S.cardsTodayDate, studySeconds:S.studySeconds,
@@ -217,7 +224,7 @@ function saveProgressState(){
 }
 function loadProgressState(){
   try{
-    var raw=localStorage.getItem(PROGRESS_STORAGE_KEY);
+    var raw=localStorage.getItem(nsKey(PROGRESS_STORAGE_KEY));
     if(raw){
       var d=JSON.parse(raw);
       S.activityLog=d.activityLog||{};
@@ -866,6 +873,7 @@ function pointsToGrade(total){
   return null;
 }
 function calcResult(){
+  if(!S.calcAck) return null;
   var b1=calcBlockI();
   var semBonus=0;
   if(isBayern()&&S.calcSeminarEnabled){
@@ -912,7 +920,7 @@ function buildLanding(){
   hero.innerHTML='<div style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);padding:8px 20px;border-radius:100px;font-size:13px;font-weight:600;margin-bottom:28px">🚀 Die #1 Plattform für Abitur-Vorbereitung</div><h1 style="font-size:clamp(36px,8vw,64px);font-weight:900;margin:0 0 20px;line-height:1.1">Dein Abitur.<br><span style="color:#93c5fd">Deine Regeln.</span></h1><p style="font-size:clamp(15px,3vw,18px);opacity:.9;max-width:540px;margin:0 auto 36px;line-height:1.7">Mit vollständigen Lerneinheiten (Analysis, Stochastik, Genetik...), dem korrekten Abi-Rechner für alle 16 Bundesländer und KI-Unterstützung.</p>';
   var ctaRow=mk('<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:60px"></div>');
   var c1=document.createElement('button');c1.className='btn-blue';c1.style.cssText='font-size:16px;padding:15px 32px;background:#fff;color:#1d4ed8';c1.textContent='✨ Kostenlos starten';c1.onclick=function(){go('auth');};
-  var c2=document.createElement('button');c2.style.cssText='padding:15px 32px;background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:12px;font-size:16px;font-weight:700;cursor:pointer';c2.textContent='▶ Demo ansehen';c2.onclick=function(){S.user={name:'Demo Student',email:'demo@abitur.de',bundesland:'Nordrhein-Westfalen',premium:false,demo:true};go('main');};
+  var c2=document.createElement('button');c2.style.cssText='padding:15px 32px;background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:12px;font-size:16px;font-weight:700;cursor:pointer';c2.textContent='▶ Demo ansehen';c2.onclick=function(){setUser({name:'Demo Student',email:'demo@abitur.de',bundesland:'Nordrhein-Westfalen',premium:false,demo:true});go('main');};
   var c3=document.createElement('button');c3.style.cssText='padding:15px 32px;background:#10b981;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer';c3.textContent='📊 Abi-Rechner gratis (ohne Konto)';c3.onclick=function(){startGuestCalc();};ctaRow.appendChild(c3);ctaRow.appendChild(c1);ctaRow.appendChild(c2);hero.appendChild(ctaRow);
   var st=mk('<div style="display:flex;gap:40px;flex-wrap:wrap;justify-content:center"></div>');
   [['15 Fächer','mit echtem Inhalt'],['16','Bundesländer'],['40+','Lernkarten'],['Block I+II','Korrekte Formel']].forEach(function(s){st.appendChild(mk('<div style="text-align:center"><div style="font-size:26px;font-weight:900">'+s[0]+'</div><div style="font-size:12px;opacity:.75;margin-top:2px">'+s[1]+'</div></div>'));});
@@ -1039,7 +1047,7 @@ function buildAuth(){
       return;
     }
     var u=result.data.user;
-    S.user={id:u.id,name:(u.user_metadata&&u.user_metadata.full_name)||name||u.email.split('@')[0],email:u.email,bundesland:'',premium:false};
+    setUser({id:u.id,name:(u.user_metadata&&u.user_metadata.full_name)||name||u.email.split('@')[0],email:u.email,bundesland:'',premium:false}); await checkAdmin();
     mb.textContent='Profil wird geladen...';
     var row=await fetchProfile(u.id);
     profileLoaded=true;
@@ -1121,7 +1129,7 @@ function buildMain(){
   var bg=S.dark?'#0f172a':'#f8fafc';
   var wrap=document.createElement('div');wrap.className='app-shell';wrap.style.cssText='background:'+bg;
   var tb=document.createElement('div');tb.className='app-topbar';tb.style.cssText='background:'+bg;
-  var titles={home:'🏠 Dashboard',calc:'📊 Abi-Rechner',subs:'📚 Fächer',quiz:'✏️ Üben',cards:'🃏 Karteikarten',ai:'🤖 KI-Tutor',plan:'📅 Lernplan',exams:'📄 Prüfungen',prog:'📈 Fortschritt',uniapp:'🎓 Uni & Karriere',merch:'🛍️ Merch',minijobs:'💼 Minijobs'};
+  var titles={home:'🏠 Dashboard',calc:'📊 Abi-Rechner',subs:'📚 Fächer',quiz:'✏️ Üben',cards:'🃏 Karteikarten',ai:'🤖 KI-Tutor',plan:'📅 Lernplan',exams:'📄 Prüfungen',prog:'📈 Fortschritt',uniapp:'🎓 Uni & Karriere',merch:'🛍️ Merch',minijobs:'💼 Minijobs',admin:'🛠 Admin'};
   var tEl=document.createElement('div');tEl.style.cssText='font-weight:800;font-size:16px';tEl.textContent=titles[S.tab]||'Jetzt Abitur!';
   var topR=mk('<div style="display:flex;gap:8px;align-items:center"></div>');
   topR.appendChild(mk('<div style="display:flex;align-items:center;gap:4px;background:'+(S.dark?'#1e293b':'#fff')+';padding:6px 12px;border-radius:100px;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)">🔥 '+S.streak+'</div>'));
@@ -1133,6 +1141,7 @@ function buildMain(){
   var xpW=document.createElement('div');xpW.className='app-xpbar';xpW.style.cssText='background:'+bg;
   xpW.innerHTML='<div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:10px;font-weight:600;color:#94a3b8">Lv.'+lvl+' · '+S.xp+' XP</span><span style="font-size:10px;color:#94a3b8">'+(1000-S.xp%1000)+' bis Lv.'+(lvl+1)+'</span></div><div style="height:4px;background:'+(S.dark?'#1e293b':'#e2e8f0')+';border-radius:2px"><div style="width:'+xpPct+'%;height:100%;border-radius:2px;background:linear-gradient(90deg,#f59e0b,#f97316)"></div></div>';
   wrap.appendChild(xpW);
+  siteBanner(wrap);
   var content=document.createElement('div');content.className='fade-up no-scroll app-content';
   if(S.tab==='home')  content.appendChild(buildHome());
   if(S.tab==='calc')  content.appendChild(buildCalc());
@@ -1146,11 +1155,13 @@ function buildMain(){
   if(S.tab==='uniapp') content.appendChild(buildUniApp());
   if(S.tab==='merch') content.appendChild(buildMerch());
   if(S.tab==='minijobs') content.appendChild(buildMinijobs());
+  if(S.tab==='admin') content.appendChild(buildAdmin());
   wrap.appendChild(content);
   wrap.appendChild(buildNav());
   if(S.premModal) wrap.appendChild(buildPremModal());
   if(S.profileModal) wrap.appendChild(buildProfileModal());
   if(S.gradeTableModal) wrap.appendChild(buildGradeTableModal());
+  if(S.cartOpen) wrap.appendChild(buildCheckoutModal());
   return wrap;
 }
 
@@ -1599,6 +1610,7 @@ function buildCalc(){
   }
 
   guestBar(d);
+  calcDisclaimer(d);
   // Header
   var hdr=document.createElement('div');hdr.style.cssText='background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:18px;padding:20px;margin-bottom:14px';
   hdr.innerHTML='<div style="font-size:11px;opacity:.75;margin-bottom:4px">'+bl+' · '+r.g8g9+'</div>';
@@ -1658,7 +1670,7 @@ function buildCalc(){
       for(var q=0;q<4;q++){
         var inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='15';inp.className='grade-inp';inp.value=sub.grades[q];inp.placeholder='–';
         inp.id='gi-'+sub.id+'-'+q;
-        if(isDemo()){
+        if(false){
           inp.readOnly=true;inp.style.cursor='pointer';inp.style.background=S.dark?'#0f172a':'#f1f5f9';
           inp.onfocus=function(e){e.target.blur();promptSignup('register');};
           inp.onclick=function(){promptSignup('register');};
@@ -1713,7 +1725,7 @@ function buildCalc(){
             var key=['ma1','ma2','schriftl','praes'][fi];
             inp.value=sem[key];inp.placeholder='–';
             inp.id='sm-'+si+'-'+key;
-            if(isDemo()){
+            if(false){
               inp.readOnly=true;inp.style.cursor='pointer';inp.style.background=S.dark?'#0f172a':'#f1f5f9';
               inp.onfocus=function(e){e.target.blur();promptSignup('register');};
               inp.onclick=function(){promptSignup('register');};
@@ -1744,12 +1756,12 @@ function buildCalc(){
       var row=mk('<div class="calc-subject-row" style="margin-bottom:8px"></div>');
       var nameInp=document.createElement('input');nameInp.type='text';nameInp.placeholder='Prüfungsfach '+(ei+1);nameInp.value=exam.name;nameInp.style.cssText='flex:1;border:none;background:transparent;font-size:13px;font-weight:600;outline:none;color:'+(S.dark?'#f1f5f9':'#0f172a');
       nameInp.id='en-'+exam.id;
-      if(isDemo()){ nameInp.readOnly=true; nameInp.onfocus=function(e){e.target.blur();promptSignup('register');}; }
+      if(false){ nameInp.readOnly=true; nameInp.onfocus=function(e){e.target.blur();promptSignup('register');}; }
       else{ nameInp.oninput=(function(e2){return function(ev){e2.name=ev.target.value;saveCalcState();};})(exam); }
       row.appendChild(nameInp);
       var gradeInp=document.createElement('input');gradeInp.type='number';gradeInp.min='0';gradeInp.max='15';gradeInp.className='grade-inp';gradeInp.style.width='60px';gradeInp.value=exam.grade;gradeInp.placeholder='–';
       gradeInp.id='eg-'+exam.id;
-      if(isDemo()){
+      if(false){
         gradeInp.readOnly=true;gradeInp.style.cursor='pointer';gradeInp.style.background=S.dark?'#0f172a':'#f1f5f9';
         gradeInp.onfocus=function(e){e.target.blur();promptSignup('register');};
         gradeInp.onclick=function(){promptSignup('register');};
@@ -1875,7 +1887,7 @@ function buildSubs(){
 // ==================== QUIZ ====================
 function buildQuiz(){
   var d=document.createElement('div');d.style.cssText='padding:16px 18px';
-  var isPrem=!!(S.user&&S.user.premium);
+  var isPrem=hasPremium();
 
   // Section switcher: AFB Aufgaben vs. Probe Klausuren
   var secRow=mk('<div style="display:flex;gap:8px;margin-bottom:16px"></div>');
@@ -1994,20 +2006,10 @@ function klSubjectPicker(onPick){
 function klBackBtn(label,fn){
   var b=document.createElement('button');b.style.cssText='background:none;border:none;cursor:pointer;font-size:13px;font-weight:700;color:#7c3aed;margin-bottom:14px;padding:0';b.textContent=label;b.onclick=fn;return b;
 }
-function klFileList(files){
-  if(!files||!files.length){
-    return mk('<div style="text-align:center;padding:40px 20px;color:#94a3b8"><div style="font-size:36px;margin-bottom:10px">📂</div><div style="font-size:13px">Noch keine Klausuren hochgeladen.<br>Schau bald wieder vorbei!</div></div>');
-  }
-  var list=document.createElement('div');
-  files.forEach(function(f){
-    var c=mk('<div class="card" style="padding:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:600;font-size:13px">📄 '+f.title+'</span></div>');
-    var a=document.createElement('a');a.href=f.url;a.target='_blank';a.rel='noopener';a.style.cssText='color:#7c3aed;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap';a.textContent='Öffnen →';
-    c.appendChild(a);list.appendChild(c);
-  });
-  return list;
-}
 function buildKlausurenSection(){
   var w=document.createElement('div');
+  loadTable('exam_files','examFiles',[]);
+  if(isAdmin()) w.appendChild(examUploadPanel());
   var typeRow=mk('<div style="display:flex;gap:8px;margin-bottom:16px"></div>');
   [['abiturka','🎓 Abitur KA'],['klausur','📝 Klausur']].forEach(function(t){
     var active=S.klausurenType===t[0];
@@ -2027,7 +2029,7 @@ function buildKlausurenSection(){
       var sub=SUBJECTS.filter(function(s){return s.id===S.klausurenSubj;})[0];
       w.appendChild(klBackBtn('← Fach wechseln',function(){S.klausurenSubj=null;render();}));
       w.appendChild(mk('<h3 style="font-weight:800;font-size:16px;margin-bottom:12px">🎓 Abitur-Klausuren · '+sub.name+'</h3>'));
-      w.appendChild(klFileList(ABITUR_KA_FILES[sub.id]));
+      w.appendChild(klFileList(examFilesFor('abiturka',sub.id,null,ABITUR_KA_FILES[sub.id])));
     }
   } else {
     if(!S.klausurenSubj){
@@ -2049,7 +2051,7 @@ function buildKlausurenSection(){
       var topic3=sub3.topics.filter(function(t){return t.id===S.klausurenTopic;})[0];
       w.appendChild(klBackBtn('← Thema wechseln',function(){S.klausurenTopic=null;render();}));
       w.appendChild(mk('<h3 style="font-weight:800;font-size:16px;margin-bottom:12px">📝 Klausuren · '+sub3.name+' · '+(topic3?topic3.title:'')+'</h3>'));
-      w.appendChild(klFileList(KLAUSUR_FILES[sub3.id+'_'+S.klausurenTopic]));
+      w.appendChild(klFileList(examFilesFor('klausur',sub3.id,S.klausurenTopic,KLAUSUR_FILES[sub3.id+'_'+S.klausurenTopic])));
     }
   }
   return w;
@@ -2157,7 +2159,7 @@ function buildPlan(){
 }
 
 // ==================== EXAMS ====================
-function buildExams(){
+function buildExamsBase(){
   var d=document.createElement('div');d.style.cssText='padding:16px 18px';
   var banner=mk('<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px"></div>');
   banner.innerHTML='<span style="font-size:20px">💎</span><div style="flex:1"><div style="font-weight:700;font-size:12px;color:#92400e">Premium: Vollständiges Prüfungsarchiv</div><div style="font-size:11px;color:#a16207">Originalprüfungen aller Bundesländer mit Musterlösungen & AFB-Analyse</div></div>';
@@ -2165,7 +2167,7 @@ function buildExams(){
   var fr=mk('<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px" class="no-scroll"></div>');
   ['Alle','Bayern','NRW','BaWü','Hessen'].forEach(function(f,i){var b=document.createElement('button');b.style.cssText='padding:6px 14px;border-radius:100px;border:none;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;background:'+(i===0?'#1d4ed8':'#f1f5f9')+';color:'+(i===0?'#fff':'#64748b');b.textContent=f;fr.appendChild(b);});d.appendChild(fr);
   EXAMS.forEach(function(e,idx){
-    var locked=!(S.user&&S.user.premium)&&idx>1;
+    var locked=!hasPremium()&&idx>1;
     var c=mk('<div class="card" style="padding:14px;margin-bottom:10px'+(locked?';opacity:0.8':'')+'"></div>');
     c.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div><div style="font-weight:700;font-size:14px">'+e.sub+' · '+e.year+'</div><div style="font-size:12px;color:#64748b;margin-top:2px">'+e.state+'</div></div><span class="badge '+(e.diff==='Leicht'?'b-green':e.diff==='Schwer'?'b-red':'b-orange')+'">'+e.diff+'</span></div><div style="font-size:11px;color:#94a3b8;margin-bottom:10px">Themen: '+e.topics.join(' · ')+'</div>';
     var br=mk('<div style="display:flex;gap:8px"></div>');
@@ -2261,7 +2263,7 @@ function openPaymentModal(){
 
 function openCancelSubModal(){
   var m=acctShell('Abo kündigen');
-  var plan=(S.user&&S.user.premiumPlan==='annual')?'Jahresabo (30€/Jahr)':'Monatsabo (3€/Monat)';
+  var plan=(S.user&&S.user.premiumPlan==='annual')?('Jahresabo ('+fmtEur(SITE.price_annual)+'/Jahr)'):('Monatsabo ('+fmtEur(SITE.price_monthly)+'/Monat)');
   var info=document.createElement('div');
   info.style.cssText='margin-bottom:16px;color:'+(m.dark?'#cbd5e1':'#334155');
   info.textContent='Aktueller Plan: '+plan+'\n\nWenn du kündigst, bleibt dein Zugang bis zum Ende des bereits bezahlten Zeitraums bestehen. Danach wird dein Konto automatisch auf die kostenlose Version umgestellt. Es erfolgt keine weitere Abbuchung.\n\nDein Lernfortschritt, deine Noten und dein Konto bleiben erhalten.';
@@ -2510,13 +2512,14 @@ function buildProfileModal(){
     var premBox=document.createElement('div');
     premBox.style.cssText='border-radius:14px;padding:16px;margin-bottom:18px;'+(isPremU?'background:#dcfce7':'background:linear-gradient(135deg,#1e3a8a,#2563eb)');
     if(isPremU){
-      premBox.innerHTML='<div style="font-weight:800;font-size:14px;color:#15803d;margin-bottom:2px">💎 Du bist Premium-Mitglied</div><div style="font-size:12px;color:#166534">Plan: '+(S.user.premiumPlan==='annual'?'Jahresabo (30€/Jahr)':'Monatsabo (3€/Monat)')+'</div>';
+      premBox.innerHTML='<div style="font-weight:800;font-size:14px;color:#15803d;margin-bottom:2px">💎 Du bist Premium-Mitglied</div><div style="font-size:12px;color:#166534">Plan: '+(S.user.premiumPlan==='annual'?('Jahresabo ('+fmtEur(SITE.price_annual)+'/Jahr)'):('Monatsabo ('+fmtEur(SITE.price_monthly)+'/Monat)'))+'</div>';
     } else {
-      premBox.innerHTML='<div style="font-weight:800;font-size:15px;color:#fff;margin-bottom:4px">💎 Werde Premium-Mitglied</div><div style="font-size:12px;color:#dbeafe;margin-bottom:12px;line-height:1.5">Unbegrenzte Aufgaben, Probe-Klausuren, alle Lerneinheiten & KI-Funktionen – ab 2,50€/Monat</div>';
+      premBox.innerHTML='<div style="font-weight:800;font-size:15px;color:#fff;margin-bottom:4px">💎 Werde Premium-Mitglied</div><div style="font-size:12px;color:#dbeafe;margin-bottom:12px;line-height:1.5">Unbegrenzte Aufgaben, Probe-Klausuren, alle Lerneinheiten & KI-Funktionen – ab '+fmtEur(SITE.price_annual/12)+'/Monat</div>';
       var upBtn2=document.createElement('button');upBtn2.style.cssText='width:100%;padding:10px;border-radius:10px;border:none;background:#fff;color:#1d4ed8;font-weight:800;font-size:13px;cursor:pointer';upBtn2.textContent='Jetzt upgraden';upBtn2.onclick=function(){S.premModal=true;S.profileModal=false;render();};
       premBox.appendChild(upBtn2);
     }
-    box.appendChild(premBox);
+    if(SITE.sub_enabled) box.appendChild(premBox);
+    if(isAdmin()){ var ab2=document.createElement('button'); ab2.className='btn-blue'; ab2.style.cssText='width:100%;margin-bottom:14px;background:#7c3aed'; ab2.textContent='🛠 Admin-Verwaltung'; ab2.onclick=function(){ S.profileModal=false; S.tab='admin'; render(); }; box.appendChild(ab2); }
 
     if(isPremU){
       var subActions=document.createElement('div');subActions.style.cssText='margin-bottom:18px';
@@ -2571,9 +2574,9 @@ function buildPremModal(){
 
   var plans=document.createElement('div');plans.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px';
   var annualSel=S.premSelectedPlan==='annual';
-  var annual=mk('<div style="position:relative;border:2px solid '+(annualSel?'#1d4ed8':'#e2e8f0')+';background:'+(annualSel?'#eff6ff':'transparent')+';border-radius:14px;padding:16px 10px 12px;cursor:pointer;text-align:center"><div style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#1d4ed8;color:#fff;font-size:9px;font-weight:800;padding:3px 10px;border-radius:100px;white-space:nowrap">17% GÜNSTIGER</div><div style="font-weight:900;font-size:24px;margin-top:6px">30€</div><div style="font-size:11px;color:#64748b">pro Jahr</div><div style="font-size:11px;color:#16a34a;font-weight:700;margin-top:2px">2,50€/Monat</div></div>');
+  var annual=mk('<div style="position:relative;border:2px solid '+(annualSel?'#1d4ed8':'#e2e8f0')+';background:'+(annualSel?'#eff6ff':'transparent')+';border-radius:14px;padding:16px 10px 12px;cursor:pointer;text-align:center"><div style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#1d4ed8;color:#fff;font-size:9px;font-weight:800;padding:3px 10px;border-radius:100px;white-space:nowrap">'+annualSavePct()+'% GÜNSTIGER</div><div style="font-weight:900;font-size:24px;margin-top:6px">'+fmtEur(SITE.price_annual)+'</div><div style="font-size:11px;color:#64748b">pro Jahr</div><div style="font-size:11px;color:#16a34a;font-weight:700;margin-top:2px">'+fmtEur(SITE.price_annual/12)+'/Monat</div></div>');
   var monthlySel=S.premSelectedPlan==='monthly';
-  var monthly=mk('<div style="border:2px solid '+(monthlySel?'#1d4ed8':'#e2e8f0')+';background:'+(monthlySel?'#eff6ff':'transparent')+';border-radius:14px;padding:16px 10px 12px;cursor:pointer;text-align:center"><div style="font-weight:900;font-size:24px;margin-top:15px">3€</div><div style="font-size:11px;color:#64748b">pro Monat</div><div style="font-size:11px;color:#64748b;font-weight:700;margin-top:2px">36€/Jahr</div></div>');
+  var monthly=mk('<div style="border:2px solid '+(monthlySel?'#1d4ed8':'#e2e8f0')+';background:'+(monthlySel?'#eff6ff':'transparent')+';border-radius:14px;padding:16px 10px 12px;cursor:pointer;text-align:center"><div style="font-weight:900;font-size:24px;margin-top:15px">'+fmtEur(SITE.price_monthly)+'</div><div style="font-size:11px;color:#64748b">pro Monat</div><div style="font-size:11px;color:#64748b;font-weight:700;margin-top:2px">'+fmtEur(SITE.price_monthly*12)+'/Jahr</div></div>');
   annual.onclick=function(){S.premSelectedPlan='annual';render();};
   monthly.onclick=function(){S.premSelectedPlan='monthly';render();};
   plans.appendChild(annual);plans.appendChild(monthly);box.appendChild(plans);
@@ -2581,7 +2584,7 @@ function buildPremModal(){
   box.appendChild(mk('<div style="font-size:11px;color:#64748b;line-height:1.55;margin-bottom:14px;padding:10px 12px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0">Das Abo verlängert sich automatisch um die gewählte Laufzeit und ist jederzeit zum Ende des laufenden Zeitraums kündbar – mit einem Klick unter Einstellungen, ohne Angabe von Gründen. Preise inkl. USt. Als Verbraucher/in hast du ein 14-tägiges Widerrufsrecht.</div>'));
 
   var b1=document.createElement('button');b1.className='btn-blue';b1.style.cssText='width:100%;margin-bottom:8px';
-  b1.textContent=annualSel?'Jahresplan starten – 30€/Jahr':'Monatsplan starten – 3€/Monat';
+  b1.textContent=annualSel?'Jahresplan starten – '+fmtEur(SITE.price_annual)+'/Jahr':'Monatsplan starten – '+fmtEur(SITE.price_monthly)+'/Monat';
   b1.onclick=function(){ if(S.user){ S.user.premium=true; S.user.premiumPlan=S.premSelectedPlan; S.user.premiumSince=new Date().toISOString(); saveProfileNow(); } S.premModal=false; render(); };
   var cl=document.createElement('button');cl.className='btn-gray';cl.style.cssText='width:100%';cl.textContent='Später entscheiden';cl.onclick=function(){S.premModal=false;render();};
   box.appendChild(b1);box.appendChild(cl);
@@ -2793,11 +2796,9 @@ var ALT_PATHS=[
 ];
 
 // ==================== v2: UNI-SEITE, MERCH, MINIJOBS, GAST-RECHNER ====================
-// >>> Admin-Zugang: trage hier DEINE Login-E-Mail ein (nur diese sieht die Admin-Formulare). Echte Absicherung: RLS-Policy in supabase-setup.sql
-var ADMIN_EMAILS=['bijmaoliver@gmail.com'];
 S.uniQ=S.uniQ||''; S.uniSort=S.uniSort||'emp'; S.merchCat='all'; S.jobCat='all'; S.jobType='all'; S.jobQ=''; S.jobCity=''; S.adm={}; S.admOpen={};
 
-function isAdmin(){ return !!(S.user&&!S.user.guest&&S.user.email&&ADMIN_EMAILS.some(function(a){return a.toLowerCase()===S.user.email.toLowerCase();})); }
+function isAdmin(){ return !!(S.user&&S.user.admin&&!S.user.guest); }
 function dkc(a,b){ return S.dark?a:b; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function safeUrl(u){ u=String(u||'').trim(); return /^(https?:\/\/|mailto:)/i.test(u)?u:''; }
@@ -2935,7 +2936,7 @@ function setTab(t){
 }
 function buildNav(){
   var nav=document.createElement('div'); nav.className='app-nav no-scroll'; nav.style.background=dkc('#0f172a','#fff');
-  [{id:'home',icon:'🏠',lbl:'Home'},{id:'calc',icon:'📊',lbl:'Rechner'},{id:'uniapp',icon:'🎓',lbl:'Uni'},{id:'subs',icon:'📚',lbl:'Fächer'},{id:'quiz',icon:'✏️',lbl:'Üben'},{id:'ai',icon:'🤖',lbl:'KI'},{id:'minijobs',icon:'💼',lbl:'Jobs'},{id:'merch',icon:'🛍️',lbl:'Merch'},{id:'prog',icon:'📈',lbl:'Stats'}].forEach(function(item){
+  [{id:'home',icon:'🏠',lbl:'Home'},{id:'calc',icon:'📊',lbl:'Rechner'},{id:'uniapp',icon:'🎓',lbl:'Uni'},{id:'subs',icon:'📚',lbl:'Fächer'},{id:'quiz',icon:'✏️',lbl:'Üben'},{id:'ai',icon:'🤖',lbl:'KI'},{id:'minijobs',icon:'💼',lbl:'Jobs'},{id:'merch',icon:'🛍️',lbl:'Merch'},{id:'prog',icon:'📈',lbl:'Stats'}].filter(function(i){ return !(i.id==='merch'&&!SITE.merch_enabled)&&!(i.id==='minijobs'&&!SITE.jobs_enabled); }).forEach(function(item){
     var a=S.tab===item.id; var col=a?dkc('#60a5fa','#1d4ed8'):dkc('#64748b','#94a3b8');
     var btn=document.createElement('button'); btn.className='nav-item'+(a?' active':''); btn.style.color=col;
     var ic=document.createElement('div'); ic.className='nav-icon'; ic.textContent=item.icon;
@@ -2946,7 +2947,7 @@ function buildNav(){
 }
 
 // ---- Gast-Modus: Rechner ohne Konto ----
-function startGuestCalc(){ S.user={name:'Gast',email:'',bundesland:'Nordrhein-Westfalen',premium:false,guest:true}; S.tab='calc'; go('main'); }
+function startGuestCalc(){ setUser({name:'Gast',email:'',bundesland:'Nordrhein-Westfalen',premium:false,guest:true}); S.tab='calc'; go('main'); }
 function guestBar(d){
   if(!(S.user&&S.user.guest)) return;
   var b=document.createElement('div'); b.style.cssText='background:'+dkc('#0f2e22','#ecfdf5')+';border:1px solid '+dkc('#134e3a','#a7f3d0')+';border-radius:12px;padding:12px 14px;margin-bottom:14px';
@@ -2972,7 +2973,7 @@ function loadTable(table,key,fallback){
 }
 function reloadTable(key){ S[key+'State']=null; render(); }
 var ADM_FIELDS={
-  merch_items:[['title','Titel *','text'],['category','Kategorie','select',['Abi-Kleidung','Andenken','Sonstiges']],['price','Preis (z.B. 29,90 €)','text'],['image_url','Bild-URL (https://…)','text'],['buy_url','Kauf-Link (https://… oder mailto:…)','text'],['description','Beschreibung','textarea'],['available','Verfügbar','checkbox']],
+  merch_items:[['title','Titel *','text'],['category','Kategorie','select',['Abi-Kleidung','Andenken','Sonstiges']],['price_eur','Preis in € als Zahl (z.B. 29.90) – nötig zum Verkauf','text'],['sizes','Größen (z.B. S,M,L,XL) – leer = keine','text'],['image_url','Bild-URL (https://…)','text'],['buy_url','Kauf-Link (https://… oder mailto:…)','text'],['description','Beschreibung','textarea'],['available','Verfügbar','checkbox']],
   minijobs:[['title','Jobtitel *','text'],['company','Firma','text'],['city','Ort','text'],['plz','PLZ','text'],['pay','Bezahlung (z.B. 13,50 €/h)','text'],['hours','Stunden (z.B. 8 h/Woche)','text'],['category','Kategorie','select',['Gastro','Handel','Nachhilfe','Büro/IT','Event','Lager/Logistik','Sonstiges']],['related','Passt zu einem Studienfach','checkbox'],['field','Studienfach (falls passend)','text'],['description','Beschreibung','textarea'],['apply_url','Bewerbungs-Link (https://… oder mailto:…)','text']]
 };
 var ADM_DEFAULT={merch_items:{category:'Abi-Kleidung',available:true},minijobs:{category:'Gastro',related:false}};
@@ -2994,6 +2995,7 @@ function adminPanel(table,key,label){
     sv.onclick=async function(){
       var o={}; for(var k in st){ o[k]=(typeof st[k]==='string'&&st[k].trim()==='')?null:st[k]; }
       if(!o.title){ showToastMsg('Titel fehlt'); return; }
+      if(o.price_eur!=null){ o.price_eur=parseFloat(String(o.price_eur).replace(',','.')); if(isNaN(o.price_eur)){ showToastMsg('Preis ungültig'); return; } }
       if(!sb){ showToastMsg('Keine Verbindung zu Supabase'); return; }
       sv.disabled=true; var r=await sb.from(table).insert(o); sv.disabled=false;
       if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
@@ -3015,34 +3017,6 @@ function filterChips(opts,cur,onPick){
 function emptyBox(txt){ return mk('<div class="card" style="padding:28px 18px;text-align:center;color:#64748b;font-size:13px;line-height:1.6">'+txt+'</div>'); }
 
 // ---- Merch ----
-function buildMerch(){
-  loadTable('merch_items','merch',MERCH_FALLBACK);
-  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
-  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛍️ Abi-Merch</h2><p style="color:#64748b;font-size:12px;margin:0">Abi-Kleidung, Andenken und Erinnerungsstücke für deinen Jahrgang.</p></div>'));
-  if(isAdmin()) d.appendChild(adminPanel('merch_items','merch','Merch-Artikel'));
-  var items=S.merch||[];
-  d.appendChild(filterChips([['all','Alle'],['Abi-Kleidung','👕 Kleidung'],['Andenken','🎓 Andenken'],['Sonstiges','✨ Sonstiges']],S.merchCat,function(v){ S.merchCat=v; render(); }));
-  if(S.merchState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
-  var list=items.filter(function(m){ return S.merchCat==='all'||m.category===S.merchCat; });
-  if(!list.length){ d.appendChild(emptyBox('🎓 <b>Bald verfügbar.</b><br>Hier erscheinen demnächst Abi-Pullis, Shirts und Andenken.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um den ersten Artikel anzulegen.':''))); return d; }
-  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px';
-  list.forEach(function(m){
-    var c=document.createElement('div'); c.className='card'; c.style.cssText='overflow:hidden;display:flex;flex-direction:column';
-    var img=safeUrl(m.image_url)&&/^https?:/i.test(m.image_url)?'<img src="'+esc(m.image_url)+'" alt="'+esc(m.title)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">':'<div style="width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>';
-    var sold=m.available===false;
-    c.innerHTML=img+'<div style="padding:12px;display:flex;flex-direction:column;gap:4px;flex:1"><span class="badge b-blue" style="align-self:flex-start">'+esc(m.category||'Merch')+'</span><b style="font-size:13px">'+esc(m.title)+'</b>'+(m.price?'<div style="font-weight:800;color:#1d4ed8;font-size:14px">'+esc(m.price)+'</div>':'')+(m.description?'<div style="font-size:11.5px;color:#64748b;line-height:1.5">'+esc(m.description)+'</div>':'')+'</div>';
-    var inner=c.lastChild; var url=safeUrl(m.buy_url);
-    var btn=document.createElement('button'); btn.className=sold||!url?'btn-gray':'btn-blue'; btn.style.cssText='width:100%;font-size:12px;padding:10px;margin-top:6px'; btn.textContent=sold?'Ausverkauft':(url?'Bestellen':'Bald verfügbar'); btn.disabled=sold||!url;
-    if(url&&!sold) btn.onclick=function(){ window.open(url,'_blank','noopener'); };
-    inner.appendChild(btn);
-    if(isAdmin()){ var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:6px;margin-top:6px';
-      var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.style.flex='1'; t.textContent=sold?'Wieder verfügbar':'Ausverkauft'; t.onclick=function(){ admToggle('merch_items',m.id,'available',sold,'merch'); };
-      var x=document.createElement('button'); x.className='btn-sm btn-red-sm'; x.textContent='🗑'; x.onclick=function(){ admDelete('merch_items',m.id,'merch'); };
-      ar.appendChild(t); ar.appendChild(x); inner.appendChild(ar); }
-    grid.appendChild(c);
-  });
-  d.appendChild(grid); return d;
-}
 
 // ---- Minijobs ----
 function buildMinijobs(){
@@ -3082,9 +3056,246 @@ function buildMinijobs(){
   return d;
 }
 
+// ==================== v3: ADMIN-VERWALTUNG, SHOP, PRÜFUNGSDATEIEN, PRO-KONTO-STATE ====================
+var SITE={sub_enabled:true,price_monthly:3,price_annual:30,merch_enabled:true,jobs_enabled:true,payments_enabled:false,checkout_endpoint:'',shipping_eur:4.9,announcement:'',shop_note:''};
+function fmtEur(n){ n=+n||0; return (n%1===0?String(n):n.toFixed(2).replace('.',','))+'€'; }
+function annualSavePct(){ var m=SITE.price_monthly*12; return m>0?Math.max(0,Math.round((1-SITE.price_annual/m)*100)):0; }
+function hasPremium(){ return !SITE.sub_enabled||isAdmin()||!!(S.user&&S.user.premium); }
+async function loadSite(){ try{ if(!sb)return; var r=await sb.from('site_settings').select('data').eq('id',1).maybeSingle(); if(r.data&&r.data.data) Object.assign(SITE,r.data.data); }catch(e){} }
+async function checkAdmin(){ try{ if(sb&&S.user&&S.user.id){ var r=await sb.rpc('is_admin'); S.user.admin=(r.data===true); } }catch(e){} }
+function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}); }
+
+// ---- Pro-Konto-State: jedes Konto hat eigenen, anfangs leeren Zustand ----
+function resetCalcState(){ S.calcSubjects=[];S.calcExams=[];S.calcSeminarEnabled=false;S.calcSeminar=[{ma1:'',ma2:'',schriftl:'',praes:''},{ma1:'',ma2:'',schriftl:'',praes:''}];S.calcNextId=10;S.calcTab='block1'; }
+function resetProgressState(){ S.activityLog={};S.xp=0;S.topicsLearned=[];S.flashcardsReviewed=[];S.cardsToday=[];S.cardsTodayDate='';S.studySeconds=0;S.qDailyCount=0;S.qDailyDate=''; }
+function setUser(u){
+  S.user=u; resetCalcState(); resetProgressState();
+  if(u&&u.demo){ try{ localStorage.removeItem(nsKey(CALC_STORAGE_KEY)); localStorage.removeItem(nsKey(PROGRESS_STORAGE_KEY)); }catch(e){} }
+  loadCalcState(); loadProgressState();
+}
+
+// ---- Rechner-Hinweis ----
+S.calcAck=false; try{ S.calcAck=localStorage.getItem('abiCalcAck_v1')==='1'; }catch(e){}
+function calcDisclaimer(d){
+  var ok=S.calcAck;
+  var b=document.createElement('div'); b.style.cssText='border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px solid '+(ok?dkc('#334155','#e2e8f0'):'#f59e0b')+';background:'+(ok?dkc('#1e293b','#f8fafc'):dkc('#3b2a0b','#fffbeb'));
+  b.innerHTML='<div style="font-size:12px;line-height:1.6;color:'+dkc('#e2e8f0','#78350f')+'">⚠️ <b>Wichtiger Hinweis:</b> Ich verstehe, dass die berechnete Abiturnote fehlerhaft oder falsch sein kann. Ich fahre mit Vorsicht fort und verlasse mich nicht offiziell auf das Ergebnis dieses Rechners. Um sicherzugehen, frage ich meine Lehrkräfte und Vorgesetzten, ob die Berechnung korrekt ist.</div>';
+  var lab=document.createElement('label'); lab.style.cssText='display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;font-weight:700;cursor:pointer';
+  var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=ok; cb.onchange=function(){ S.calcAck=cb.checked; try{localStorage.setItem('abiCalcAck_v1',cb.checked?'1':'0');}catch(e){} render(); };
+  lab.appendChild(cb); lab.appendChild(document.createTextNode('Ich habe das verstanden und möchte fortfahren'));
+  b.appendChild(lab); d.appendChild(b);
+}
+function siteBanner(wrap){
+  if(!SITE.announcement) return;
+  var b=document.createElement('div'); b.style.cssText='background:#fef3c7;color:#78350f;font-size:12.5px;font-weight:600;padding:10px 18px;text-align:center;line-height:1.5'; b.textContent=SITE.announcement; wrap.appendChild(b);
+}
+
+// ---- Wrapper Prüfungsarchiv: Premium-Banner ausblenden wenn Abos aus ----
+function buildExams(){ var d=buildExamsBase(); if(!SITE.sub_enabled&&d.firstChild) d.removeChild(d.firstChild); return d; }
+
+// ---- Prüfungsdateien (Upload durch Admin) ----
+function examFilesFor(kind,subj,topic,staticList){
+  var db=(S.examFiles||[]).filter(function(r){ return r.kind===kind&&r.subject_id===subj&&(kind==='abiturka'||String(r.topic_id)===String(topic)); }).map(function(r){ return {id:r.id,title:r.title,url:r.url,path:r.path}; });
+  return (staticList||[]).concat(db);
+}
+function klFileList(files){
+  if(!files||!files.length) return mk('<div style="text-align:center;padding:40px 20px;color:#94a3b8"><div style="font-size:36px;margin-bottom:10px">📂</div><div style="font-size:13px">Noch keine Klausuren hochgeladen.<br>Schau bald wieder vorbei!</div></div>');
+  var list=document.createElement('div');
+  files.forEach(function(f){
+    var c=mk('<div class="card" style="padding:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-weight:600;font-size:13px">📄 '+esc(f.title)+'</span></div>');
+    var a=document.createElement('a'); a.href=safeUrl(f.url)||'#'; a.target='_blank'; a.rel='noopener'; a.style.cssText='color:#7c3aed;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap'; a.textContent='Öffnen →'; c.appendChild(a);
+    if(isAdmin()&&f.id){ var x=document.createElement('button'); x.className='btn-sm btn-red-sm'; x.textContent='🗑'; x.onclick=function(){ delExamFile(f); }; c.appendChild(x); }
+    list.appendChild(c);
+  });
+  return list;
+}
+async function delExamFile(f){
+  if(!confirm('Datei wirklich löschen?')) return;
+  try{ if(f.path) await sb.storage.from('exam-files').remove([f.path]); }catch(e){}
+  var r=await sb.from('exam_files').delete().eq('id',f.id); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; } reloadTable('examFiles');
+}
+function examUploadPanel(){
+  var box=document.createElement('div'); box.className='card'; box.style.cssText='padding:14px;margin-bottom:14px;border:2px dashed #7c3aed';
+  var st=S.examUp=S.examUp||{kind:S.klausurenType||'abiturka',subj:S.klausurenSubj||SUBJECTS[0].id,topic:S.klausurenTopic||'',title:''};
+  var hd=document.createElement('button'); hd.className='btn-gray'; hd.style.cssText='width:100%;font-size:13px'; hd.textContent=(S.admOpen.exam?'▾ ':'📤 ')+'Admin: Datei hochladen (PDF)'; hd.onclick=function(){ S.admOpen.exam=!S.admOpen.exam; render(); }; box.appendChild(hd);
+  if(!S.admOpen.exam) return box;
+  function sel(label,opts,key,after){ var l=document.createElement('label'); l.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; l.textContent=label; var s=document.createElement('select'); s.className='wide-inp';
+    opts.forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; if(String(st[key])===String(o[0]))op.selected=true; s.appendChild(op); });
+    s.onchange=function(){ st[key]=s.value; if(after)after(); render(); }; box.appendChild(l); box.appendChild(s); }
+  sel('Bereich',[['abiturka','🎓 Abitur-Klausur'],['klausur','📝 Klausur nach Thema']],'kind');
+  sel('Fach',SUBJECTS.map(function(s){return [s.id,s.name];}),'subj',function(){ st.topic=''; });
+  if(st.kind==='klausur'){ var sb2=SUBJECTS.filter(function(s){return s.id===st.subj;})[0]; sel('Thema',[['','– wählen –']].concat(sb2.topics.map(function(t){return [t.id,t.title];})),'topic'); }
+  var l=document.createElement('label'); l.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; l.textContent='Titel (z.B. Abitur 2024 NRW LK)'; box.appendChild(l);
+  var ti=document.createElement('input'); ti.className='wide-inp'; ti.id='exam-title'; ti.value=st.title; ti.oninput=function(){ st.title=ti.value; }; box.appendChild(ti);
+  var fi=document.createElement('input'); fi.type='file'; fi.accept='.pdf,application/pdf'; fi.style.cssText='margin-top:10px;font-size:13px;width:100%'; box.appendChild(fi);
+  var go2=document.createElement('button'); go2.className='btn-blue'; go2.style.cssText='width:100%;margin-top:12px'; go2.textContent='⬆️ Hochladen';
+  go2.onclick=async function(){
+    var f=fi.files[0]; if(!f){ showToastMsg('Bitte Datei wählen'); return; } if(!st.title.trim()){ showToastMsg('Titel fehlt'); return; }
+    if(st.kind==='klausur'&&!st.topic){ showToastMsg('Thema wählen'); return; } if(!sb){ showToastMsg('Keine Verbindung'); return; }
+    go2.disabled=true; go2.textContent='Lädt hoch…';
+    var path=st.subj+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    var up=await sb.storage.from('exam-files').upload(path,f,{contentType:f.type||'application/pdf'});
+    if(up.error){ go2.disabled=false; go2.textContent='⬆️ Hochladen'; showToastMsg('Upload-Fehler: '+up.error.message); return; }
+    var url=sb.storage.from('exam-files').getPublicUrl(path).data.publicUrl;
+    var r=await sb.from('exam_files').insert({kind:st.kind,subject_id:st.subj,topic_id:st.kind==='klausur'?String(st.topic):null,title:st.title.trim(),url:url,path:path});
+    if(r.error){ go2.disabled=false; go2.textContent='⬆️ Hochladen'; showToastMsg('Fehler: '+r.error.message); return; }
+    st.title=''; showToastMsg('✅ Hochgeladen'); reloadTable('examFiles');
+  };
+  box.appendChild(go2); return box;
+}
+
+// ---- Warenkorb & Checkout ----
+S.cart=[]; try{ S.cart=JSON.parse(localStorage.getItem('abiCart_v1')||'[]'); }catch(e){}
+S.sizePick={}; S.chk={name:'',email:'',street:'',plz:'',city:'',agb:false}; S.cartOpen=false; S.orderDone=false;
+function saveCart(){ try{ localStorage.setItem('abiCart_v1',JSON.stringify(S.cart)); }catch(e){} }
+function cartCount(){ return S.cart.reduce(function(a,i){return a+i.qty;},0); }
+function cartSub(){ return S.cart.reduce(function(a,i){return a+i.qty*i.price;},0); }
+function addToCart(m,size){
+  var f=S.cart.filter(function(i){return i.id===m.id&&i.size===size;})[0];
+  if(f) f.qty++; else S.cart.push({id:m.id,title:m.title,price:+m.price_eur,size:size||'',qty:1});
+  saveCart(); showToastMsg('🛒 In den Warenkorb gelegt'); render();
+}
+async function placeOrder(btn){
+  var c=S.chk;
+  if(!c.name.trim()||!c.email.trim()||!c.street.trim()||!c.plz.trim()||!c.city.trim()){ showToastMsg('Bitte alle Felder ausfüllen'); return; }
+  if(!/^\S+@\S+\.\S+$/.test(c.email.trim())){ showToastMsg('E-Mail-Adresse ungültig'); return; }
+  if(!c.agb){ showToastMsg('Bitte AGB akzeptieren'); return; }
+  if(!S.cart.length||!sb){ showToastMsg(sb?'Warenkorb leer':'Keine Verbindung'); return; }
+  var sub=cartSub(), ship=+SITE.shipping_eur||0, id=uuid();
+  btn.disabled=true;
+  var r=await sb.from('orders').insert({id:id,name:c.name.trim(),email:c.email.trim(),street:c.street.trim(),plz:c.plz.trim(),city:c.city.trim(),items:S.cart,subtotal:sub,shipping:ship,total:sub+ship,status:'neu'});
+  if(r.error){ btn.disabled=false; showToastMsg('Fehler: '+r.error.message); return; }
+  if(SITE.payments_enabled&&SITE.checkout_endpoint){
+    try{ var resp=await fetch(SITE.checkout_endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id,email:c.email.trim()})}); var j=await resp.json(); if(j&&j.url){ S.cart=[]; saveCart(); window.location.href=j.url; return; } }catch(e){}
+    showToastMsg('Zahlung konnte nicht gestartet werden – deine Bestellung ist gespeichert, wir melden uns.');
+  }
+  S.cart=[]; saveCart(); S.orderDone=true; render();
+}
+function buildCheckoutModal(){
+  var ov=document.createElement('div'); ov.className='modal-bg'; ov.style.zIndex='210';
+  var box=document.createElement('div'); box.className='modal-box'; box.style.maxWidth='480px';
+  var close=function(){ S.cartOpen=false; S.orderDone=false; render(); };
+  ov.onclick=function(e){ if(e.target===ov) close(); };
+  var hd=mk('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b style="font-size:17px">🛒 Warenkorb</b></div>');
+  var x=document.createElement('button'); x.style.cssText='background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8'; x.textContent='X'; x.onclick=close; hd.appendChild(x); box.appendChild(hd);
+  if(S.orderDone){ box.appendChild(mk('<div style="text-align:center;padding:20px 0"><div style="font-size:44px">✅</div><b style="font-size:16px">Bestellung eingegangen!</b><p style="font-size:13px;color:#64748b;line-height:1.6">Danke! Du erhältst eine E-Mail mit den weiteren Infos zu Zahlung und Versand.</p></div>')); var ok=document.createElement('button'); ok.className='btn-blue'; ok.style.width='100%'; ok.textContent='Schließen'; ok.onclick=close; box.appendChild(ok); ov.appendChild(box); return ov; }
+  if(!S.cart.length){ box.appendChild(mk('<div style="text-align:center;color:#64748b;padding:20px 0;font-size:13px">Dein Warenkorb ist leer.</div>')); ov.appendChild(box); return ov; }
+  S.cart.forEach(function(it,idx){
+    var row=mk('<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid '+dkc('#334155','#e2e8f0')+'"><div style="flex:1;font-size:13px"><b>'+esc(it.title)+'</b>'+(it.size?'<div style="font-size:11px;color:#64748b">Größe: '+esc(it.size)+'</div>':'')+'</div></div>');
+    var mkb=function(t,fn){ var b=document.createElement('button'); b.className='btn-sm btn-gray'; b.textContent=t; b.onclick=fn; return b; };
+    row.appendChild(mkb('−',function(){ it.qty--; if(it.qty<1) S.cart.splice(idx,1); saveCart(); render(); }));
+    row.appendChild(mk('<b style="min-width:18px;text-align:center;font-size:13px">'+it.qty+'</b>'));
+    row.appendChild(mkb('+',function(){ it.qty++; saveCart(); render(); }));
+    row.appendChild(mk('<div style="width:64px;text-align:right;font-size:13px;font-weight:700">'+fmtEur(it.qty*it.price)+'</div>'));
+    box.appendChild(row);
+  });
+  var sub=cartSub(), ship=+SITE.shipping_eur||0;
+  box.appendChild(mk('<div style="font-size:13px;line-height:1.8;margin:10px 0 14px"><div style="display:flex;justify-content:space-between"><span>Zwischensumme</span><span>'+fmtEur(sub)+'</span></div><div style="display:flex;justify-content:space-between"><span>Versand</span><span>'+fmtEur(ship)+'</span></div><div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px"><span>Gesamt (inkl. MwSt.)</span><span>'+fmtEur(sub+ship)+'</span></div></div>'));
+  [['name','Vor- & Nachname','text'],['email','E-Mail','email'],['street','Straße & Hausnummer','text'],['plz','PLZ','text'],['city','Ort','text']].forEach(function(f){
+    var i=document.createElement('input'); i.className='wide-inp'; i.type=f[2]; i.placeholder=f[1]; i.id='chk-'+f[0]; i.value=S.chk[f[0]]; i.style.marginBottom='8px'; i.oninput=function(){ S.chk[f[0]]=i.value; }; box.appendChild(i);
+  });
+  var l=document.createElement('label'); l.style.cssText='display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.5;margin:6px 0 12px;cursor:pointer';
+  var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=S.chk.agb; cb.onchange=function(){ S.chk.agb=cb.checked; }; l.appendChild(cb);
+  l.appendChild(document.createTextNode('Ich akzeptiere die AGB und die Datenschutzerklärung und bestätige die Bestellung.')); box.appendChild(l);
+  if(SITE.shop_note) box.appendChild(mk('<div style="font-size:11.5px;color:#64748b;margin-bottom:10px;line-height:1.5">'+esc(SITE.shop_note)+'</div>'));
+  var pay=SITE.payments_enabled&&SITE.checkout_endpoint;
+  var b=document.createElement('button'); b.className='btn-blue'; b.style.width='100%'; b.textContent=pay?'💳 Zahlungspflichtig bestellen':'📨 Bestellung abschicken'; b.onclick=function(){ placeOrder(b); }; box.appendChild(b);
+  if(!pay) box.appendChild(mk('<div style="font-size:11px;color:#94a3b8;margin-top:8px;text-align:center">Online-Zahlung folgt in Kürze – Zahlungsinfos kommen per E-Mail.</div>'));
+  ov.appendChild(box); return ov;
+}
+
+// ---- Merch (mit Kaufen) ----
+function buildMerch(){
+  loadTable('merch_items','merch',MERCH_FALLBACK);
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛍️ Abi-Merch</h2><p style="color:#64748b;font-size:12px;margin:0">Abi-Kleidung, Andenken und Erinnerungsstücke für deinen Jahrgang.</p></div>'));
+  if(cartCount()>0){ var cb=document.createElement('button'); cb.className='btn-blue'; cb.style.cssText='width:100%;margin-bottom:12px'; cb.textContent='🛒 Warenkorb ('+cartCount()+') · '+fmtEur(cartSub())+' – Zur Kasse'; cb.onclick=function(){ S.cartOpen=true; render(); }; d.appendChild(cb); }
+  if(isAdmin()) d.appendChild(adminPanel('merch_items','merch','Merch-Artikel'));
+  d.appendChild(filterChips([['all','Alle'],['Abi-Kleidung','👕 Kleidung'],['Andenken','🎓 Andenken'],['Sonstiges','✨ Sonstiges']],S.merchCat,function(v){ S.merchCat=v; render(); }));
+  if(S.merchState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
+  var list=(S.merch||[]).filter(function(m){ return S.merchCat==='all'||m.category===S.merchCat; });
+  if(!list.length){ d.appendChild(emptyBox('🎓 <b>Bald verfügbar.</b><br>Hier erscheinen demnächst Abi-Pullis, Shirts und Andenken.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um den ersten Artikel anzulegen.':''))); return d; }
+  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px';
+  list.forEach(function(m){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='overflow:hidden;display:flex;flex-direction:column';
+    var img=/^https?:/i.test(m.image_url||'')?'<img src="'+esc(m.image_url)+'" alt="'+esc(m.title)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">':'<div style="width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>';
+    var sold=m.available===false, hasP=m.price_eur!=null&&!isNaN(+m.price_eur);
+    var priceTxt=hasP?fmtEur(m.price_eur):(m.price||'');
+    c.innerHTML=img+'<div style="padding:12px;display:flex;flex-direction:column;gap:4px;flex:1"><span class="badge b-blue" style="align-self:flex-start">'+esc(m.category||'Merch')+'</span><b style="font-size:13px">'+esc(m.title)+'</b>'+(priceTxt?'<div style="font-weight:800;color:#1d4ed8;font-size:14px">'+esc(priceTxt)+'</div>':'')+(m.description?'<div style="font-size:11.5px;color:#64748b;line-height:1.5">'+esc(m.description)+'</div>':'')+'</div>';
+    var inner=c.lastChild, sizes=(m.sizes||'').split(',').map(function(s){return s.trim();}).filter(Boolean), url=safeUrl(m.buy_url);
+    if(sizes.length&&hasP&&!sold){ var s=document.createElement('select'); s.className='wide-inp'; s.style.cssText='padding:8px 10px;margin-top:6px'; sizes.forEach(function(z){ var o=document.createElement('option'); o.value=z; o.textContent='Größe '+z; if((S.sizePick[m.id]||sizes[0])===z)o.selected=true; s.appendChild(o); }); s.onchange=function(){ S.sizePick[m.id]=s.value; }; inner.appendChild(s); }
+    var btn=document.createElement('button'); btn.style.cssText='width:100%;font-size:12px;padding:10px;margin-top:6px'; 
+    if(sold){ btn.className='btn-gray'; btn.textContent='Ausverkauft'; btn.disabled=true; }
+    else if(hasP){ btn.className='btn-blue'; btn.textContent='🛒 In den Warenkorb'; btn.onclick=function(){ addToCart(m,sizes.length?(S.sizePick[m.id]||sizes[0]):''); }; }
+    else if(url){ btn.className='btn-blue'; btn.textContent='Bestellen'; btn.onclick=function(){ window.open(url,'_blank','noopener'); }; }
+    else { btn.className='btn-gray'; btn.textContent='Bald verfügbar'; btn.disabled=true; }
+    inner.appendChild(btn);
+    if(isAdmin()){ var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:6px;margin-top:6px';
+      var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.style.flex='1'; t.textContent=sold?'Wieder verfügbar':'Ausverkauft'; t.onclick=function(){ admToggle('merch_items',m.id,'available',sold,'merch'); };
+      var xx=document.createElement('button'); xx.className='btn-sm btn-red-sm'; xx.textContent='🗑'; xx.onclick=function(){ admDelete('merch_items',m.id,'merch'); };
+      ar.appendChild(t); ar.appendChild(xx); inner.appendChild(ar); }
+    grid.appendChild(c);
+  });
+  d.appendChild(grid); return d;
+}
+
+// ---- Admin-Verwaltung ----
+S.admSec=S.admSec||{subs:true}; S.siteDraft=null;
+async function saveSite(){
+  if(!sb){ showToastMsg('Keine Verbindung'); return; }
+  var r=await sb.from('site_settings').upsert({id:1,data:S.siteDraft}); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
+  Object.assign(SITE,S.siteDraft); showToastMsg('✅ Gespeichert'); render();
+}
+function buildAdmin(){
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  if(!isAdmin()){ d.appendChild(emptyBox('Kein Zugriff.')); return d; }
+  loadTable('orders','orders',[]); loadTable('exam_files','examFiles',[]);
+  if(!S.siteDraft) S.siteDraft=JSON.parse(JSON.stringify(SITE));
+  var D=S.siteDraft;
+  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛠 Admin-Verwaltung</h2><p style="color:#64748b;font-size:12px;margin:0">Änderungen gelten sofort für alle Nutzer. Nach Änderungen an Preisen/Schaltern „Speichern“ drücken.</p></div>'));
+  function inp(box,label,key,type){
+    var lab=document.createElement('label'); lab.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; lab.textContent=label; var el;
+    if(type==='check'){ el=document.createElement('input'); el.type='checkbox'; el.checked=!!D[key]; el.onchange=function(){ D[key]=el.checked; }; lab.style.display='flex'; lab.style.gap='8px'; lab.style.alignItems='center'; lab.style.fontSize='13px'; lab.style.color='inherit'; lab.insertBefore(el,lab.firstChild); box.appendChild(lab); return; }
+    el=document.createElement(type==='area'?'textarea':'input'); el.className='wide-inp'; el.id='site-'+key; if(type==='area')el.rows=2;
+    if(type==='number'){ el.type='number'; el.step='0.01'; el.value=D[key]; el.oninput=function(){ D[key]=el.value===''?0:parseFloat(el.value); }; }
+    else { el.value=D[key]==null?'':D[key]; el.oninput=function(){ D[key]=el.value; }; }
+    box.appendChild(lab); box.appendChild(el);
+  }
+  function sec(key,title,fn){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='margin-bottom:12px;overflow:hidden';
+    var h=document.createElement('div'); h.style.cssText='padding:14px;font-weight:800;font-size:14px;cursor:pointer;display:flex;justify-content:space-between'; h.innerHTML='<span>'+title+'</span><span style="color:#94a3b8">'+(S.admSec[key]?'▾':'▸')+'</span>'; h.onclick=function(){ S.admSec[key]=!S.admSec[key]; render(); }; c.appendChild(h);
+    if(S.admSec[key]){ var b=document.createElement('div'); b.style.cssText='padding:0 14px 14px'; fn(b); c.appendChild(b); } d.appendChild(c);
+  }
+  function saveBtn(b){ var s=document.createElement('button'); s.className='btn-blue'; s.style.cssText='width:100%;margin-top:14px'; s.textContent='💾 Speichern'; s.onclick=saveSite; b.appendChild(s); }
+  sec('subs','💎 Abo & Preise',function(b){ inp(b,'Abo-Modell aktiv (aus = alles kostenlos & freigeschaltet)','sub_enabled','check'); inp(b,'Preis pro Monat (€)','price_monthly','number'); inp(b,'Preis pro Jahr (€)','price_annual','number'); saveBtn(b); });
+  sec('shop','🛍 Shop & Zahlung',function(b){ inp(b,'Merch-Tab anzeigen','merch_enabled','check'); inp(b,'Versandkosten (€)','shipping_eur','number'); inp(b,'Online-Zahlung (Stripe) aktiv','payments_enabled','check'); inp(b,'Checkout-Endpoint (Stripe-Funktion, URL)','checkout_endpoint','text'); inp(b,'Hinweis im Checkout (z.B. Lieferzeit)','shop_note','area'); saveBtn(b);
+    b.appendChild(mk('<div style="font-weight:800;font-size:13px;margin:18px 0 8px">📦 Bestellungen ('+(S.orders||[]).length+')</div>'));
+    if(!(S.orders||[]).length) b.appendChild(mk('<div style="font-size:12px;color:#94a3b8">Noch keine Bestellungen.</div>'));
+    (S.orders||[]).forEach(function(o){
+      var oc=document.createElement('div'); oc.style.cssText='border:1px solid '+dkc('#334155','#e2e8f0')+';border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12px;line-height:1.6';
+      var items=(o.items||[]).map(function(i){return i.qty+'× '+esc(i.title)+(i.size?' ('+esc(i.size)+')':'');}).join(', ');
+      oc.innerHTML='<b>'+esc(o.name)+'</b> · '+fmtEur(o.total)+' · <span class="badge b-blue">'+esc(o.status)+'</span><div style="color:#64748b">'+esc(o.email)+' · '+esc(o.street)+', '+esc(o.plz)+' '+esc(o.city)+'</div><div>'+items+'</div>';
+      var row=document.createElement('div'); row.style.cssText='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
+      ['neu','bezahlt','versendet','storniert'].forEach(function(s){ var bt=document.createElement('button'); bt.className='btn-sm '+(o.status===s?'btn-blue-sm':'btn-gray'); bt.textContent=s; bt.onclick=function(){ admToggle('orders',o.id,'status',s,'orders'); }; row.appendChild(bt); });
+      var dl=document.createElement('button'); dl.className='btn-sm btn-red-sm'; dl.textContent='🗑'; dl.onclick=function(){ admDelete('orders',o.id,'orders'); }; row.appendChild(dl);
+      oc.appendChild(row); b.appendChild(oc);
+    });
+  });
+  sec('site','📣 Website & Tabs',function(b){ inp(b,'Hinweis-Banner oben auf der Seite (leer = aus)','announcement','area'); inp(b,'Minijobs-Tab anzeigen','jobs_enabled','check'); saveBtn(b);
+    var r=document.createElement('div'); r.style.cssText='display:flex;gap:8px;margin-top:14px'; 
+    [['🛍 Merch verwalten','merch'],['💼 Minijobs verwalten','minijobs']].forEach(function(x){ var bt=document.createElement('button'); bt.className='btn-gray'; bt.style.cssText='flex:1;font-size:12px;padding:10px'; bt.textContent=x[0]; bt.onclick=function(){ S.tab=x[1]; render(); }; r.appendChild(bt); }); b.appendChild(r); });
+  sec('exam','📂 Prüfungsdateien',function(b){
+    b.appendChild(examUploadPanel());
+    if(!(S.examFiles||[]).length) b.appendChild(mk('<div style="font-size:12px;color:#94a3b8">Noch keine Dateien.</div>'));
+    (S.examFiles||[]).forEach(function(f){ var row=mk('<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid '+dkc('#334155','#e2e8f0')+';font-size:12px"><div style="flex:1"><b>'+esc(f.title)+'</b><div style="color:#94a3b8">'+esc(f.kind==='abiturka'?'Abitur-KA':'Klausur')+' · '+esc(f.subject_id)+(f.topic_id?' · '+esc(f.topic_id):'')+'</div></div></div>');
+      var x=document.createElement('button'); x.className='btn-sm btn-red-sm'; x.textContent='🗑'; x.onclick=function(){ delExamFile(f); }; row.appendChild(x); b.appendChild(row); });
+  });
+  return d;
+}
+
 async function hydrateFromSession(session){
   var u=session.user;
-  S.user={id:u.id,name:(u.user_metadata&&u.user_metadata.full_name)||u.email.split('@')[0],email:u.email,bundesland:'',premium:false};
+  setUser({id:u.id,name:(u.user_metadata&&u.user_metadata.full_name)||u.email.split('@')[0],email:u.email,bundesland:'',premium:false}); await checkAdmin();
   var row=await fetchProfile(u.id);
   profileLoaded=true;
   if(row && row.bundesland){
@@ -3098,6 +3309,7 @@ async function hydrateFromSession(session){
 }
 
 (async function initSession(){
+  await loadSite();
   try{
     if(sb){
       var s=await sb.auth.getSession();
