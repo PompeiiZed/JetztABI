@@ -10,10 +10,9 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:'Inter',sans-serif;margin:0;background:#f8fafc;color:#0f172a}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;margin:0;background:#f8fafc;color:#0f172a}
 body.dark{background:#0f172a;color:#f1f5f9}
 .card{background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04)}
 body.dark .card{background:#1e293b}
@@ -813,6 +812,7 @@ function render(){
   queueProfileSync();
 }
 function buildPage(){
+  if(SITE.locked&&!adminPass()) return buildLockPage();
   if(S.page==='landing') return buildLanding();
   if(S.page==='auth')    return buildAuth();
   if(S.page==='onboarding') return buildOnboarding();
@@ -934,7 +934,7 @@ function buildLanding(){
    ['✏️','AFB I/II/III Aufgaben','Echte Abituraufgaben auf allen drei Anforderungsniveaus – mit vollständigen Musterlösungen.'],
   ].forEach(function(f){var c=document.createElement('div');c.className='card';c.style.padding='24px';c.innerHTML='<div style="font-size:34px;margin-bottom:12px">'+f[0]+'</div><h3 style="font-weight:700;font-size:16px;margin-bottom:8px">'+f[1]+'</h3><p style="color:#64748b;font-size:13px;line-height:1.6">'+f[2]+'</p>';fGrid.appendChild(c);});
   fSec.appendChild(fGrid);wrap.appendChild(fSec);
-  wrap.appendChild(mk('<footer style="padding:28px 24px;text-align:center;color:#94a3b8;font-size:13px;border-top:1px solid #e2e8f0"><div style="font-weight:700;margin-bottom:6px">🎓 Jetzt Abitur!</div><div>© 2025 Jetzt Abitur! · Datenschutz · Impressum · AGB</div></footer>'));
+  wrap.appendChild(mk('<footer style="padding:28px 24px;text-align:center;color:#94a3b8;font-size:13px;border-top:1px solid #e2e8f0"><div style="font-weight:700;margin-bottom:6px">🎓 Jetzt Abitur!</div><div>© 2026 Jetzt Abitur! · <a href=\"#\" data-k=\"datenschutz\" onclick=\"openLegalModal(this.dataset.k);return false\" style=\"color:inherit\">Datenschutz</a> · <a href=\"#\" data-k=\"impressum\" onclick=\"openLegalModal(this.dataset.k);return false\" style=\"color:inherit\">Impressum</a> · <a href=\"#\" data-k=\"agb\" onclick=\"openLegalModal(this.dataset.k);return false\" style=\"color:inherit\">AGB</a></div></footer>'));
   return wrap;
 }
 
@@ -1048,6 +1048,7 @@ function buildAuth(){
     }
     var u=result.data.user;
     setUser({id:u.id,name:(u.user_metadata&&u.user_metadata.full_name)||name||u.email.split('@')[0],email:u.email,bundesland:'',premium:false}); await checkAdmin();
+    if(SITE.locked&&!S.user.admin){ await enforceLock(); showErr('Die Seite ist derzeit offline. Nur Admins können sich anmelden.'); return; }
     mb.textContent='Profil wird geladen...';
     var row=await fetchProfile(u.id);
     profileLoaded=true;
@@ -1162,6 +1163,7 @@ function buildMain(){
   if(S.profileModal) wrap.appendChild(buildProfileModal());
   if(S.gradeTableModal) wrap.appendChild(buildGradeTableModal());
   if(S.cartOpen) wrap.appendChild(buildCheckoutModal());
+  if(S.merchOpen) wrap.appendChild(buildMerchModal(S.merchOpen));
   return wrap;
 }
 
@@ -2364,7 +2366,7 @@ var LEGAL_OPERATOR={
   represented:'[Vertretungsberechtigte Person]'
 };
 
-var LEGAL_DOCS={
+function baseLegalDocs(){ return {
   agb:{
     title:'Allgemeine Geschäftsbedingungen (AGB) & Nutzungsbedingungen',
     updated:'Stand: '+(new Date().getFullYear()),
@@ -2412,7 +2414,8 @@ var LEGAL_DOCS={
       {h:'17. Änderungen dieser Datenschutzerklärung',p:'Wir passen diese Datenschutzerklärung an, sobald Änderungen der Rechtslage oder des Funktionsumfangs dies erforderlich machen. Es gilt jeweils die auf dieser Seite veröffentlichte Fassung. Bei wesentlichen Änderungen informieren wir zusätzlich über die im Konto hinterlegte E-Mail-Adresse.'}
     ]
   }
-};
+}; }
+var LEGAL_DOCS=null;
 
 var LEGAL_MODAL_EL=null;
 function openLegalModal(which){
@@ -2464,7 +2467,7 @@ function openLegalModal(which){
     body.appendChild(foot);
   }
 
-  [{k:'agb',l:'📜 AGB & Nutzungsbedingungen'},{k:'datenschutz',l:'🔒 Datenschutzerklärung'}].forEach(function(t){
+  [{k:'agb',l:'📜 AGB'},{k:'datenschutz',l:'🔒 Datenschutz'},{k:'impressum',l:'🏢 Impressum'}].forEach(function(t){
     var b=document.createElement('button');b.setAttribute('data-key',t.k);
     b.style.cssText='flex:1;padding:8px 10px;border-radius:10px;border:none;font-size:11.5px;font-weight:700;cursor:pointer';
     b.textContent=t.l;b.onclick=function(){renderDoc(t.k);};tabBar.appendChild(b);
@@ -2977,34 +2980,6 @@ var ADM_FIELDS={
   minijobs:[['title','Jobtitel *','text'],['company','Firma','text'],['city','Ort','text'],['plz','PLZ','text'],['pay','Bezahlung (z.B. 13,50 €/h)','text'],['hours','Stunden (z.B. 8 h/Woche)','text'],['category','Kategorie','select',['Gastro','Handel','Nachhilfe','Büro/IT','Event','Lager/Logistik','Sonstiges']],['related','Passt zu einem Studienfach','checkbox'],['field','Studienfach (falls passend)','text'],['description','Beschreibung','textarea'],['apply_url','Bewerbungs-Link (https://… oder mailto:…)','text']]
 };
 var ADM_DEFAULT={merch_items:{category:'Abi-Kleidung',available:true},minijobs:{category:'Gastro',related:false}};
-function adminPanel(table,key,label){
-  var box=document.createElement('div'); box.className='card'; box.style.cssText='padding:14px;margin-bottom:14px;border:2px dashed #7c3aed';
-  var open=!!S.admOpen[table];
-  var hd=document.createElement('button'); hd.className='btn-gray'; hd.style.cssText='width:100%;font-size:13px'; hd.textContent=(open?'▾ ':'➕ ')+'Admin: '+label+' hinzufügen'; hd.onclick=function(){ S.admOpen[table]=!S.admOpen[table]; render(); }; box.appendChild(hd);
-  if(open){
-    var st=S.adm[table]=S.adm[table]||Object.assign({},ADM_DEFAULT[table]);
-    ADM_FIELDS[table].forEach(function(f){
-      var lab=document.createElement('label'); lab.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; lab.textContent=f[1]; var el;
-      if(f[2]==='checkbox'){ el=document.createElement('input'); el.type='checkbox'; el.checked=!!st[f[0]]; el.onchange=function(){ st[f[0]]=el.checked; }; lab.style.display='flex'; lab.style.gap='8px'; lab.style.alignItems='center'; lab.insertBefore(el,lab.firstChild); box.appendChild(lab); return; }
-      if(f[2]==='select'){ el=document.createElement('select'); el.className='wide-inp'; f[3].forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; if(st[f[0]]===o)op.selected=true; el.appendChild(op); }); el.onchange=function(){ st[f[0]]=el.value; }; }
-      else if(f[2]==='textarea'){ el=document.createElement('textarea'); el.className='wide-inp'; el.rows=3; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
-      else { el=document.createElement('input'); el.className='wide-inp'; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
-      el.id='adm-'+table+'-'+f[0]; box.appendChild(lab); box.appendChild(el);
-    });
-    var sv=document.createElement('button'); sv.className='btn-blue'; sv.style.cssText='width:100%;margin-top:14px'; sv.textContent='💾 Speichern';
-    sv.onclick=async function(){
-      var o={}; for(var k in st){ o[k]=(typeof st[k]==='string'&&st[k].trim()==='')?null:st[k]; }
-      if(!o.title){ showToastMsg('Titel fehlt'); return; }
-      if(o.price_eur!=null){ o.price_eur=parseFloat(String(o.price_eur).replace(',','.')); if(isNaN(o.price_eur)){ showToastMsg('Preis ungültig'); return; } }
-      if(!sb){ showToastMsg('Keine Verbindung zu Supabase'); return; }
-      sv.disabled=true; var r=await sb.from(table).insert(o); sv.disabled=false;
-      if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
-      S.adm[table]=null; S.admOpen[table]=false; showToastMsg('✅ Gespeichert'); reloadTable(key);
-    };
-    box.appendChild(sv);
-  }
-  return box;
-}
 async function admDelete(table,id,key){ if(!confirm('Wirklich löschen?'))return; var r=await sb.from(table).delete().eq('id',id); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; } reloadTable(key); }
 async function admToggle(table,id,field,val,key){ var p={}; p[field]=val; var r=await sb.from(table).update(p).eq('id',id); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; } reloadTable(key); }
 function filterChips(opts,cur,onPick){
@@ -3057,11 +3032,11 @@ function buildMinijobs(){
 }
 
 // ==================== v3: ADMIN-VERWALTUNG, SHOP, PRÜFUNGSDATEIEN, PRO-KONTO-STATE ====================
-var SITE={sub_enabled:true,price_monthly:3,price_annual:30,merch_enabled:true,jobs_enabled:true,payments_enabled:false,checkout_endpoint:'',shipping_eur:4.9,announcement:'',shop_note:''};
+var SITE={locked:false,lock_message:'',payment_options:'',op_name:'',op_street:'',op_city:'',op_email:'',op_phone:'',op_represented:'',op_vat:'',op_kleinunternehmer:false,sub_enabled:true,price_monthly:3,price_annual:30,merch_enabled:true,jobs_enabled:true,payments_enabled:false,checkout_endpoint:'',shipping_eur:4.9,announcement:'',shop_note:''};
 function fmtEur(n){ n=+n||0; return (n%1===0?String(n):n.toFixed(2).replace('.',','))+'€'; }
 function annualSavePct(){ var m=SITE.price_monthly*12; return m>0?Math.max(0,Math.round((1-SITE.price_annual/m)*100)):0; }
 function hasPremium(){ return !SITE.sub_enabled||isAdmin()||!!(S.user&&S.user.premium); }
-async function loadSite(){ try{ if(!sb)return; var r=await sb.from('site_settings').select('data').eq('id',1).maybeSingle(); if(r.data&&r.data.data) Object.assign(SITE,r.data.data); }catch(e){} }
+async function loadSite(){ try{ if(!sb)return; var r=await sb.from('site_settings').select('data').eq('id',1).maybeSingle(); if(r.data&&r.data.data) Object.assign(SITE,r.data.data); }catch(e){} applyOperator(); }
 async function checkAdmin(){ try{ if(sb&&S.user&&S.user.id){ var r=await sb.rpc('is_admin'); S.user.admin=(r.data===true); } }catch(e){} }
 function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}); }
 
@@ -3084,10 +3059,6 @@ function calcDisclaimer(d){
   var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=ok; cb.onchange=function(){ S.calcAck=cb.checked; try{localStorage.setItem('abiCalcAck_v1',cb.checked?'1':'0');}catch(e){} render(); };
   lab.appendChild(cb); lab.appendChild(document.createTextNode('Ich habe das verstanden und möchte fortfahren'));
   b.appendChild(lab); d.appendChild(b);
-}
-function siteBanner(wrap){
-  if(!SITE.announcement) return;
-  var b=document.createElement('div'); b.style.cssText='background:#fef3c7;color:#78350f;font-size:12.5px;font-weight:600;padding:10px 18px;text-align:center;line-height:1.5'; b.textContent=SITE.announcement; wrap.appendChild(b);
 }
 
 // ---- Wrapper Prüfungsarchiv: Premium-Banner ausblenden wenn Abos aus ----
@@ -3150,11 +3121,6 @@ S.sizePick={}; S.chk={name:'',email:'',street:'',plz:'',city:'',agb:false}; S.ca
 function saveCart(){ try{ localStorage.setItem('abiCart_v1',JSON.stringify(S.cart)); }catch(e){} }
 function cartCount(){ return S.cart.reduce(function(a,i){return a+i.qty;},0); }
 function cartSub(){ return S.cart.reduce(function(a,i){return a+i.qty*i.price;},0); }
-function addToCart(m,size){
-  var f=S.cart.filter(function(i){return i.id===m.id&&i.size===size;})[0];
-  if(f) f.qty++; else S.cart.push({id:m.id,title:m.title,price:+m.price_eur,size:size||'',qty:1});
-  saveCart(); showToastMsg('🛒 In den Warenkorb gelegt'); render();
-}
 async function placeOrder(btn){
   var c=S.chk;
   if(!c.name.trim()||!c.email.trim()||!c.street.trim()||!c.plz.trim()||!c.city.trim()){ showToastMsg('Bitte alle Felder ausfüllen'); return; }
@@ -3163,7 +3129,7 @@ async function placeOrder(btn){
   if(!S.cart.length||!sb){ showToastMsg(sb?'Warenkorb leer':'Keine Verbindung'); return; }
   var sub=cartSub(), ship=+SITE.shipping_eur||0, id=uuid();
   btn.disabled=true;
-  var r=await sb.from('orders').insert({id:id,name:c.name.trim(),email:c.email.trim(),street:c.street.trim(),plz:c.plz.trim(),city:c.city.trim(),items:S.cart,subtotal:sub,shipping:ship,total:sub+ship,status:'neu'});
+  var r=await sb.from('orders').insert({id:id,name:c.name.trim(),email:c.email.trim(),street:c.street.trim(),plz:c.plz.trim(),city:c.city.trim(),items:S.cart,subtotal:sub,shipping:ship,total:sub+ship,status:'neu',note:'AGB, Widerrufsbelehrung und Datenschutz akzeptiert am '+new Date().toISOString()+'; 18+ oder Zustimmung der Eltern bestätigt'});
   if(r.error){ btn.disabled=false; showToastMsg('Fehler: '+r.error.message); return; }
   if(SITE.payments_enabled&&SITE.checkout_endpoint){
     try{ var resp=await fetch(SITE.checkout_endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id,email:c.email.trim()})}); var j=await resp.json(); if(j&&j.url){ S.cart=[]; saveCart(); window.location.href=j.url; return; } }catch(e){}
@@ -3196,56 +3162,20 @@ function buildCheckoutModal(){
   });
   var l=document.createElement('label'); l.style.cssText='display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.5;margin:6px 0 12px;cursor:pointer';
   var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=S.chk.agb; cb.onchange=function(){ S.chk.agb=cb.checked; }; l.appendChild(cb);
-  l.appendChild(document.createTextNode('Ich akzeptiere die AGB und die Datenschutzerklärung und bestätige die Bestellung.')); box.appendChild(l);
+  l.appendChild(document.createTextNode('Ich habe die AGB, die Widerrufsbelehrung und die Datenschutzerklärung gelesen und akzeptiere sie. Ich bin mindestens 18 Jahre alt oder meine Erziehungsberechtigten stimmen der Bestellung zu.')); box.appendChild(l);
+  var lk=document.createElement('div'); lk.style.cssText='font-size:11.5px;margin:-6px 0 12px 24px'; [['agb','AGB & Widerruf'],['datenschutz','Datenschutz']].forEach(function(x,n){ if(n)lk.appendChild(document.createTextNode(' · ')); var a=document.createElement('a'); a.href='#'; a.textContent=x[1]; a.style.color='#1d4ed8'; a.onclick=function(e){ e.preventDefault(); openLegalModal(x[0]); }; lk.appendChild(a); }); box.appendChild(lk);
   if(SITE.shop_note) box.appendChild(mk('<div style="font-size:11.5px;color:#64748b;margin-bottom:10px;line-height:1.5">'+esc(SITE.shop_note)+'</div>'));
+  if(SITE.payment_options) box.appendChild(mk('<div style="font-size:11.5px;color:#64748b;margin-bottom:10px">💳 Zahlungsarten: '+esc(SITE.payment_options)+'</div>'));
   var pay=SITE.payments_enabled&&SITE.checkout_endpoint;
-  var b=document.createElement('button'); b.className='btn-blue'; b.style.width='100%'; b.textContent=pay?'💳 Zahlungspflichtig bestellen':'📨 Bestellung abschicken'; b.onclick=function(){ placeOrder(b); }; box.appendChild(b);
+  var b=document.createElement('button'); b.className='btn-blue'; b.style.width='100%'; b.textContent='💳 Zahlungspflichtig bestellen'; b.onclick=function(){ placeOrder(b); }; box.appendChild(b);
   if(!pay) box.appendChild(mk('<div style="font-size:11px;color:#94a3b8;margin-top:8px;text-align:center">Online-Zahlung folgt in Kürze – Zahlungsinfos kommen per E-Mail.</div>'));
   ov.appendChild(box); return ov;
 }
 
 // ---- Merch (mit Kaufen) ----
-function buildMerch(){
-  loadTable('merch_items','merch',MERCH_FALLBACK);
-  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
-  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛍️ Abi-Merch</h2><p style="color:#64748b;font-size:12px;margin:0">Abi-Kleidung, Andenken und Erinnerungsstücke für deinen Jahrgang.</p></div>'));
-  if(cartCount()>0){ var cb=document.createElement('button'); cb.className='btn-blue'; cb.style.cssText='width:100%;margin-bottom:12px'; cb.textContent='🛒 Warenkorb ('+cartCount()+') · '+fmtEur(cartSub())+' – Zur Kasse'; cb.onclick=function(){ S.cartOpen=true; render(); }; d.appendChild(cb); }
-  if(isAdmin()) d.appendChild(adminPanel('merch_items','merch','Merch-Artikel'));
-  d.appendChild(filterChips([['all','Alle'],['Abi-Kleidung','👕 Kleidung'],['Andenken','🎓 Andenken'],['Sonstiges','✨ Sonstiges']],S.merchCat,function(v){ S.merchCat=v; render(); }));
-  if(S.merchState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
-  var list=(S.merch||[]).filter(function(m){ return S.merchCat==='all'||m.category===S.merchCat; });
-  if(!list.length){ d.appendChild(emptyBox('🎓 <b>Bald verfügbar.</b><br>Hier erscheinen demnächst Abi-Pullis, Shirts und Andenken.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um den ersten Artikel anzulegen.':''))); return d; }
-  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px';
-  list.forEach(function(m){
-    var c=document.createElement('div'); c.className='card'; c.style.cssText='overflow:hidden;display:flex;flex-direction:column';
-    var img=/^https?:/i.test(m.image_url||'')?'<img src="'+esc(m.image_url)+'" alt="'+esc(m.title)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">':'<div style="width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>';
-    var sold=m.available===false, hasP=m.price_eur!=null&&!isNaN(+m.price_eur);
-    var priceTxt=hasP?fmtEur(m.price_eur):(m.price||'');
-    c.innerHTML=img+'<div style="padding:12px;display:flex;flex-direction:column;gap:4px;flex:1"><span class="badge b-blue" style="align-self:flex-start">'+esc(m.category||'Merch')+'</span><b style="font-size:13px">'+esc(m.title)+'</b>'+(priceTxt?'<div style="font-weight:800;color:#1d4ed8;font-size:14px">'+esc(priceTxt)+'</div>':'')+(m.description?'<div style="font-size:11.5px;color:#64748b;line-height:1.5">'+esc(m.description)+'</div>':'')+'</div>';
-    var inner=c.lastChild, sizes=(m.sizes||'').split(',').map(function(s){return s.trim();}).filter(Boolean), url=safeUrl(m.buy_url);
-    if(sizes.length&&hasP&&!sold){ var s=document.createElement('select'); s.className='wide-inp'; s.style.cssText='padding:8px 10px;margin-top:6px'; sizes.forEach(function(z){ var o=document.createElement('option'); o.value=z; o.textContent='Größe '+z; if((S.sizePick[m.id]||sizes[0])===z)o.selected=true; s.appendChild(o); }); s.onchange=function(){ S.sizePick[m.id]=s.value; }; inner.appendChild(s); }
-    var btn=document.createElement('button'); btn.style.cssText='width:100%;font-size:12px;padding:10px;margin-top:6px'; 
-    if(sold){ btn.className='btn-gray'; btn.textContent='Ausverkauft'; btn.disabled=true; }
-    else if(hasP){ btn.className='btn-blue'; btn.textContent='🛒 In den Warenkorb'; btn.onclick=function(){ addToCart(m,sizes.length?(S.sizePick[m.id]||sizes[0]):''); }; }
-    else if(url){ btn.className='btn-blue'; btn.textContent='Bestellen'; btn.onclick=function(){ window.open(url,'_blank','noopener'); }; }
-    else { btn.className='btn-gray'; btn.textContent='Bald verfügbar'; btn.disabled=true; }
-    inner.appendChild(btn);
-    if(isAdmin()){ var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:6px;margin-top:6px';
-      var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.style.flex='1'; t.textContent=sold?'Wieder verfügbar':'Ausverkauft'; t.onclick=function(){ admToggle('merch_items',m.id,'available',sold,'merch'); };
-      var xx=document.createElement('button'); xx.className='btn-sm btn-red-sm'; xx.textContent='🗑'; xx.onclick=function(){ admDelete('merch_items',m.id,'merch'); };
-      ar.appendChild(t); ar.appendChild(xx); inner.appendChild(ar); }
-    grid.appendChild(c);
-  });
-  d.appendChild(grid); return d;
-}
 
 // ---- Admin-Verwaltung ----
 S.admSec=S.admSec||{subs:true}; S.siteDraft=null;
-async function saveSite(){
-  if(!sb){ showToastMsg('Keine Verbindung'); return; }
-  var r=await sb.from('site_settings').upsert({id:1,data:S.siteDraft}); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
-  Object.assign(SITE,S.siteDraft); showToastMsg('✅ Gespeichert'); render();
-}
 function buildAdmin(){
   var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
   if(!isAdmin()){ d.appendChild(emptyBox('Kein Zugriff.')); return d; }
@@ -3267,8 +3197,10 @@ function buildAdmin(){
     if(S.admSec[key]){ var b=document.createElement('div'); b.style.cssText='padding:0 14px 14px'; fn(b); c.appendChild(b); } d.appendChild(c);
   }
   function saveBtn(b){ var s=document.createElement('button'); s.className='btn-blue'; s.style.cssText='width:100%;margin-top:14px'; s.textContent='💾 Speichern'; s.onclick=saveSite; b.appendChild(s); }
+  if(opIncomplete()) d.appendChild(mk('<div style="background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:700;margin-bottom:12px">⚠️ Impressum-Angaben unvollständig – bitte unter „Rechtliche Angaben“ ausfüllen, bevor du Geld einnimmst.</div>'));
+  sec('lock','🔒 Website sperren'+(D.locked?' (AKTIV)':''),function(b){ b.appendChild(mk('<div style="font-size:12px;line-height:1.6;color:#64748b">Gesperrt: Besucher sehen nur die Offline-Seite mit Kontakt-Mail, niemand kann sich anmelden. Du kommst mit dem Admin-Code und deinem Admin-Konto weiterhin rein.</div>')); inp(b,'🔒 Website jetzt sperren','locked','check'); inp(b,'Eigene Nachricht auf der Offline-Seite (leer = Standardtext)','lock_message','area'); saveBtn(b); });
   sec('subs','💎 Abo & Preise',function(b){ inp(b,'Abo-Modell aktiv (aus = alles kostenlos & freigeschaltet)','sub_enabled','check'); inp(b,'Preis pro Monat (€)','price_monthly','number'); inp(b,'Preis pro Jahr (€)','price_annual','number'); saveBtn(b); });
-  sec('shop','🛍 Shop & Zahlung',function(b){ inp(b,'Merch-Tab anzeigen','merch_enabled','check'); inp(b,'Versandkosten (€)','shipping_eur','number'); inp(b,'Online-Zahlung (Stripe) aktiv','payments_enabled','check'); inp(b,'Checkout-Endpoint (Stripe-Funktion, URL)','checkout_endpoint','text'); inp(b,'Hinweis im Checkout (z.B. Lieferzeit)','shop_note','area'); saveBtn(b);
+  sec('shop','🛍 Shop & Zahlung',function(b){ inp(b,'Merch-Tab anzeigen','merch_enabled','check'); inp(b,'Versandkosten (€)','shipping_eur','number'); inp(b,'Online-Zahlung (Stripe) aktiv','payments_enabled','check'); inp(b,'Checkout-Endpoint (Stripe-Funktion, URL)','checkout_endpoint','text'); inp(b,'Zahlungsarten (Text im Shop, z.B. Kreditkarte, SEPA, PayPal)','payment_options','area'); inp(b,'Hinweis im Checkout (z.B. Lieferzeit)','shop_note','area'); saveBtn(b);
     b.appendChild(mk('<div style="font-weight:800;font-size:13px;margin:18px 0 8px">📦 Bestellungen ('+(S.orders||[]).length+')</div>'));
     if(!(S.orders||[]).length) b.appendChild(mk('<div style="font-size:12px;color:#94a3b8">Noch keine Bestellungen.</div>'));
     (S.orders||[]).forEach(function(o){
@@ -3284,6 +3216,7 @@ function buildAdmin(){
   sec('site','📣 Website & Tabs',function(b){ inp(b,'Hinweis-Banner oben auf der Seite (leer = aus)','announcement','area'); inp(b,'Minijobs-Tab anzeigen','jobs_enabled','check'); saveBtn(b);
     var r=document.createElement('div'); r.style.cssText='display:flex;gap:8px;margin-top:14px'; 
     [['🛍 Merch verwalten','merch'],['💼 Minijobs verwalten','minijobs']].forEach(function(x){ var bt=document.createElement('button'); bt.className='btn-gray'; bt.style.cssText='flex:1;font-size:12px;padding:10px'; bt.textContent=x[0]; bt.onclick=function(){ S.tab=x[1]; render(); }; r.appendChild(bt); }); b.appendChild(r); });
+  sec('legal','⚖️ Rechtliche Angaben (Impressum)',function(b){ b.appendChild(mk('<div style="font-size:12px;line-height:1.6;color:#64748b">Erscheinen im Impressum, in AGB, Widerrufsbelehrung und Datenschutzerklärung. Es muss eine ladungsfähige Anschrift sein.</div>')); inp(b,'Name / Betreiber','op_name','text'); inp(b,'Straße und Hausnummer','op_street','text'); inp(b,'PLZ und Ort','op_city','text'); inp(b,'Kontakt-E-Mail (leer = '+CONTACT_MAIL+')','op_email','text'); inp(b,'Telefon (optional)','op_phone','text'); inp(b,'Vertretungsberechtigte Person (nur bei Firma)','op_represented','text'); inp(b,'USt-IdNr. (falls vorhanden)','op_vat','text'); inp(b,'Kleinunternehmer nach § 19 UStG','op_kleinunternehmer','check'); saveBtn(b); });
   sec('exam','📂 Prüfungsdateien',function(b){
     b.appendChild(examUploadPanel());
     if(!(S.examFiles||[]).length) b.appendChild(mk('<div style="font-size:12px;color:#94a3b8">Noch keine Dateien.</div>'));
@@ -3292,6 +3225,224 @@ function buildAdmin(){
   });
   return d;
 }
+
+// ==================== v4: SEITE SPERREN, MERCH-GALERIE & PRODUKTSEITE, RECHTSTEXTE ====================
+var ADMIN_CODE_HASH='09f0a1b535e463c45e8895de2388af02eb7bf3c0ffaed5456d231adeba009fb6';
+var CONTACT_MAIL='jetztabitur2026@gmail.com';
+S.adminCodeOk=false; try{ S.adminCodeOk=sessionStorage.getItem('abiAdminOk')==='1'; }catch(e){}
+S.lockCodeOpen=false; S.lockErr=''; S.lockFails=0; S.carIdx={}; S.qtyPick={}; S.merchOpen=null;
+async function sha256hex(t){ var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join(''); }
+function adminPass(){ return S.adminCodeOk&&(!S.user||!!S.user.admin); }
+async function enforceLock(){
+  if(SITE.locked&&S.user&&!S.user.admin){
+    S.adminCodeOk=false; try{ sessionStorage.removeItem('abiAdminOk'); }catch(e){}
+    try{ await sb.auth.signOut(); }catch(e){} S.user=null; profileLoaded=false; S.page='landing';
+  }
+}
+async function tryAdminCode(code){
+  if(S.lockFails>=5){ S.lockErr='Zu viele Versuche. Bitte Seite neu laden.'; render(); return; }
+  var ok=false; try{ ok=(await sha256hex(code))===ADMIN_CODE_HASH; }catch(e){}
+  if(ok){ S.adminCodeOk=true; try{ sessionStorage.setItem('abiAdminOk','1'); }catch(e){} S.lockErr=''; S.lockCodeOpen=false; }
+  else { S.lockFails++; S.lockErr='Falscher Code.'; }
+  render();
+}
+function buildLockPage(){
+  var w=document.createElement('div'); w.style.cssText='min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;text-align:center';
+  var c=document.createElement('div'); c.style.cssText='max-width:480px;width:100%';
+  var msg=SITE.lock_message?'<p style="font-size:15px;line-height:1.7;margin:0 0 14px;white-space:pre-wrap">'+esc(SITE.lock_message)+'</p>':'<p style="font-size:15px;line-height:1.7;margin:0 0 14px">Die Website ist derzeit wegen technischer Fehler vorübergehend <b>offline</b>. Wir arbeiten an der Behebung und sind bald wieder für dich da. Bis dahin sind Nutzung und Anmeldung nicht möglich.</p>';
+  c.innerHTML='<div style="font-size:54px;margin-bottom:10px">🔧</div><h1 style="font-size:24px;font-weight:800;margin:0 0 14px">Seite derzeit offline</h1>'+msg+'<p style="font-size:14px;line-height:1.7;margin:0 0 18px;opacity:.9">Dringende Anliegen – zum Beispiel ein Abo kündigen, dein Konto löschen oder eine Datenauskunft – erledigen wir gern per E-Mail:<br><a href="mailto:'+CONTACT_MAIL+'" style="color:#93c5fd;font-weight:700">'+CONTACT_MAIL+'</a></p>';
+  w.appendChild(c);
+  var links=document.createElement('div'); links.style.cssText='margin-top:22px;font-size:12px;opacity:.85';
+  [['datenschutz','Datenschutz'],['impressum','Impressum'],['agb','AGB']].forEach(function(l,i){ if(i)links.appendChild(document.createTextNode(' · ')); var a=document.createElement('a'); a.href='#'; a.textContent=l[1]; a.style.color='#fff'; a.onclick=function(e){ e.preventDefault(); openLegalModal(l[0]); }; links.appendChild(a); });
+  c.appendChild(links);
+  var ad=document.createElement('div'); ad.style.cssText='margin-top:30px';
+  if(!S.lockCodeOpen){ var ab=document.createElement('button'); ab.textContent='Admin-Zugang'; ab.style.cssText='background:none;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.7);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer'; ab.onclick=function(){ S.lockCodeOpen=true; render(); }; ad.appendChild(ab); }
+  else {
+    var inp=document.createElement('input'); inp.type='password'; inp.id='lock-code'; inp.placeholder='Admin-Code'; inp.autocomplete='off'; inp.style.cssText='font-size:16px;padding:10px 12px;border-radius:8px;border:none;width:180px;margin-right:8px';
+    var go2=document.createElement('button'); go2.textContent='Entsperren'; go2.style.cssText='background:#10b981;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer';
+    go2.onclick=function(){ tryAdminCode(inp.value); }; inp.onkeydown=function(e){ if(e.key==='Enter') tryAdminCode(inp.value); };
+    ad.appendChild(inp); ad.appendChild(go2); if(S.lockErr){ var er=document.createElement('div'); er.style.cssText='color:#fca5a5;font-size:12px;margin-top:8px'; er.textContent=S.lockErr; ad.appendChild(er); }
+  }
+  c.appendChild(ad); return w;
+}
+function siteBanner(wrap){
+  if(SITE.locked&&isAdmin()){ var l=document.createElement('div'); l.style.cssText='background:#fee2e2;color:#991b1b;font-size:12.5px;font-weight:700;padding:10px 18px;text-align:center'; l.textContent='🔒 Die Website ist GESPERRT – Besucher sehen nur die Offline-Seite. Du siehst sie als Admin.'; wrap.appendChild(l); }
+  if(!SITE.announcement) return;
+  var b=document.createElement('div'); b.style.cssText='background:#fef3c7;color:#78350f;font-size:12.5px;font-weight:600;padding:10px 18px;text-align:center;line-height:1.5'; b.textContent=SITE.announcement; wrap.appendChild(b);
+}
+async function saveSite(){
+  if(!sb){ showToastMsg('Keine Verbindung'); return; }
+  var r=await sb.from('site_settings').upsert({id:1,data:S.siteDraft}); if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
+  Object.assign(SITE,S.siteDraft); applyOperator();
+  if(SITE.locked){ S.adminCodeOk=true; try{ sessionStorage.setItem('abiAdminOk','1'); }catch(e){} }
+  showToastMsg('✅ Gespeichert'); render();
+}
+
+// ---- Bilder: verkleinern, hochladen, Galerie ----
+function shrinkImage(file){ return new Promise(function(res){ try{ var img=new Image(), u=URL.createObjectURL(file);
+  img.onload=function(){ var sc=Math.min(1,1400/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height); c.toBlob(function(b){ URL.revokeObjectURL(u); res(b||file); },'image/jpeg',0.85); };
+  img.onerror=function(){ res(file); }; img.src=u; }catch(e){ res(file); } }); }
+function itemImages(m){ var a=Array.isArray(m.images)?m.images.filter(function(u){return /^https?:/i.test(u);}):[]; if(!a.length&&/^https?:/i.test(m.image_url||'')) a=[m.image_url]; return a; }
+function buildCarousel(imgs,key){
+  var w=document.createElement('div'); w.style.cssText='position:relative;width:100%;aspect-ratio:1;overflow:hidden;background:'+dkc('#1e293b','#f1f5f9')+';border-radius:12px;touch-action:pan-y';
+  if(!imgs.length){ w.innerHTML='<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:56px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>'; return w; }
+  var i=Math.min(S.carIdx[key]||0,imgs.length-1), img=document.createElement('img'); img.alt=''; img.style.cssText='width:100%;height:100%;object-fit:cover;display:block'; w.appendChild(img);
+  var dots=document.createElement('div'); dots.style.cssText='position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px';
+  function show(n){ i=(n+imgs.length)%imgs.length; S.carIdx[key]=i; img.src=imgs[i]; Array.prototype.forEach.call(dots.children,function(d,k){ d.style.background=k===i?'#fff':'rgba(255,255,255,.5)'; }); }
+  if(imgs.length>1){
+    imgs.forEach(function(_,k){ var d=document.createElement('span'); d.style.cssText='width:8px;height:8px;border-radius:50%;box-shadow:0 0 2px rgba(0,0,0,.5);cursor:pointer'; d.onclick=function(){ show(k); }; dots.appendChild(d); }); w.appendChild(dots);
+    [['‹',-1,'left'],['›',1,'right']].forEach(function(a){ var b=document.createElement('button'); b.textContent=a[0]; b.setAttribute('aria-label',a[1]<0?'Vorheriges Bild':'Nächstes Bild'); b.style.cssText='position:absolute;top:50%;transform:translateY(-50%);'+a[2]+':8px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer'; b.onclick=function(e){ e.stopPropagation(); show(i+a[1]); }; w.appendChild(b); });
+    var sx=null; w.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; },{passive:true}); w.addEventListener('touchend',function(e){ if(sx===null)return; var dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>40) show(i+(dx<0?1:-1)); },{passive:true});
+  }
+  show(i); return w;
+}
+
+// ---- Admin-Formular (mit Mehrfach-Bild-Upload) ----
+ADM_FIELDS.merch_items=[['title','Titel *','text'],['category','Kategorie','select',['Abi-Kleidung','Andenken','Sonstiges']],['price_eur','Preis in € als Zahl (z.B. 29.90) – nötig zum Verkauf','text'],['sizes','Größen (z.B. S,M,L,XL) – leer = keine','text'],['description','Beschreibung','textarea'],['supplier','Hergestellt / versendet von (z.B. Printful, Eigenversand)','text'],['delivery','Lieferzeit (z.B. 5–8 Werktage)','text'],['_files','Bilder hochladen (mehrere möglich, erstes = Titelbild)','files'],['available','Verfügbar','checkbox']];
+function adminPanel(table,key,label){
+  var box=document.createElement('div'); box.className='card'; box.style.cssText='padding:14px;margin-bottom:14px;border:2px dashed #7c3aed';
+  var open=!!S.admOpen[table], fileInp=null;
+  var hd=document.createElement('button'); hd.className='btn-gray'; hd.style.cssText='width:100%;font-size:13px'; hd.textContent=(open?'▾ ':'➕ ')+'Admin: '+label+' hinzufügen'; hd.onclick=function(){ S.admOpen[table]=!S.admOpen[table]; render(); }; box.appendChild(hd);
+  if(!open) return box;
+  var st=S.adm[table]=S.adm[table]||Object.assign({},ADM_DEFAULT[table]);
+  ADM_FIELDS[table].forEach(function(f){
+    var lab=document.createElement('label'); lab.style.cssText='display:block;font-size:11px;font-weight:700;margin:10px 0 3px;color:#64748b'; lab.textContent=f[1]; var el;
+    if(f[2]==='checkbox'){ el=document.createElement('input'); el.type='checkbox'; el.checked=!!st[f[0]]; el.onchange=function(){ st[f[0]]=el.checked; }; lab.style.display='flex'; lab.style.gap='8px'; lab.style.alignItems='center'; lab.insertBefore(el,lab.firstChild); box.appendChild(lab); return; }
+    if(f[2]==='files'){ el=document.createElement('input'); el.type='file'; el.multiple=true; el.accept='image/*'; el.style.cssText='font-size:13px;width:100%'; fileInp=el; box.appendChild(lab); box.appendChild(el); return; }
+    if(f[2]==='select'){ el=document.createElement('select'); el.className='wide-inp'; f[3].forEach(function(o){ var op=document.createElement('option'); op.value=o; op.textContent=o; if(st[f[0]]===o)op.selected=true; el.appendChild(op); }); el.onchange=function(){ st[f[0]]=el.value; }; }
+    else if(f[2]==='textarea'){ el=document.createElement('textarea'); el.className='wide-inp'; el.rows=3; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
+    else { el=document.createElement('input'); el.className='wide-inp'; el.value=st[f[0]]||''; el.oninput=function(){ st[f[0]]=el.value; }; }
+    el.id='adm-'+table+'-'+f[0]; box.appendChild(lab); box.appendChild(el);
+  });
+  var sv=document.createElement('button'); sv.className='btn-blue'; sv.style.cssText='width:100%;margin-top:14px'; sv.textContent='💾 Speichern';
+  sv.onclick=async function(){
+    var o={}; for(var k in st){ if(k==='_files')continue; o[k]=(typeof st[k]==='string'&&st[k].trim()==='')?null:st[k]; }
+    if(!o.title){ showToastMsg('Titel fehlt'); return; }
+    if(!sb){ showToastMsg('Keine Verbindung zu Supabase'); return; }
+    if(o.price_eur!=null){ o.price_eur=parseFloat(String(o.price_eur).replace(',','.')); if(isNaN(o.price_eur)){ showToastMsg('Preis ungültig'); return; } }
+    sv.disabled=true;
+    if(table==='merch_items'&&fileInp&&fileInp.files.length){
+      sv.textContent='Bilder werden hochgeladen…'; var urls=[];
+      for(var n=0;n<fileInp.files.length;n++){
+        var blob=await shrinkImage(fileInp.files[n]), path='m/'+Date.now()+'-'+n+'.jpg';
+        var up=await sb.storage.from('merch-images').upload(path,blob,{contentType:'image/jpeg'});
+        if(up.error){ sv.disabled=false; sv.textContent='💾 Speichern'; showToastMsg('Bild-Upload-Fehler: '+up.error.message); return; }
+        urls.push(sb.storage.from('merch-images').getPublicUrl(path).data.publicUrl);
+      }
+      o.images=urls; o.image_url=urls[0];
+    }
+    var r=await sb.from(table).insert(o); sv.disabled=false; sv.textContent='💾 Speichern';
+    if(r.error){ showToastMsg('Fehler: '+r.error.message); return; }
+    S.adm[table]=null; S.admOpen[table]=false; showToastMsg('✅ Gespeichert'); reloadTable(key);
+  };
+  box.appendChild(sv); return box;
+}
+
+// ---- Merch: Übersicht + Produktseite ----
+function addToCart(m,size,qty){
+  qty=qty||1; var f=S.cart.filter(function(i){return i.id===m.id&&i.size===size;})[0];
+  if(f) f.qty+=qty; else S.cart.push({id:m.id,title:m.title,price:+m.price_eur,size:size||'',qty:qty});
+  saveCart(); showToastMsg('🛒 In den Warenkorb gelegt'); render();
+}
+function buildMerch(){
+  loadTable('merch_items','merch',MERCH_FALLBACK);
+  var d=document.createElement('div'); d.style.cssText='padding:16px 18px';
+  d.appendChild(mk('<div style="margin-bottom:14px"><h2 style="font-weight:800;font-size:19px;margin-bottom:3px">🛍️ Abi-Merch</h2><p style="color:#64748b;font-size:12px;margin:0">Abi-Kleidung, Andenken und Erinnerungsstücke. Tippe einen Artikel für Details an.</p></div>'));
+  if(cartCount()>0){ var cb=document.createElement('button'); cb.className='btn-blue'; cb.style.cssText='width:100%;margin-bottom:12px'; cb.textContent='🛒 Warenkorb ('+cartCount()+') · '+fmtEur(cartSub())+' – Zur Kasse'; cb.onclick=function(){ S.cartOpen=true; render(); }; d.appendChild(cb); }
+  if(isAdmin()) d.appendChild(adminPanel('merch_items','merch','Merch-Artikel'));
+  d.appendChild(filterChips([['all','Alle'],['Abi-Kleidung','👕 Kleidung'],['Andenken','🎓 Andenken'],['Sonstiges','✨ Sonstiges']],S.merchCat,function(v){ S.merchCat=v; render(); }));
+  if(S.merchState!=='done'){ d.appendChild(emptyBox('Lädt…')); return d; }
+  var list=(S.merch||[]).filter(function(m){ return S.merchCat==='all'||m.category===S.merchCat; });
+  if(!list.length){ d.appendChild(emptyBox('🎓 <b>Bald verfügbar.</b><br>Hier erscheinen demnächst Abi-Pullis, Shirts und Andenken.'+(isAdmin()?'<br><br>Nutze oben „Admin“, um den ersten Artikel anzulegen.':''))); return d; }
+  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px';
+  list.forEach(function(m){
+    var c=document.createElement('div'); c.className='card'; c.style.cssText='overflow:hidden;display:flex;flex-direction:column;cursor:pointer';
+    var imgs=itemImages(m), sold=m.available===false, hasP=m.price_eur!=null&&!isNaN(+m.price_eur);
+    var cover=imgs.length?'<div style="position:relative"><img src="'+esc(imgs[0])+'" alt="'+esc(m.title)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">'+(imgs.length>1?'<span style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:100px">1/'+imgs.length+'</span>':'')+(sold?'<span style="position:absolute;left:8px;top:8px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px">Ausverkauft</span>':'')+'</div>':'<div style="width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)">🎓</div>';
+    c.innerHTML=cover+'<div style="padding:12px;display:flex;flex-direction:column;gap:3px"><b style="font-size:13px">'+esc(m.title)+'</b>'+((hasP||m.price)?'<div style="font-weight:800;color:#1d4ed8;font-size:14px">'+esc(hasP?fmtEur(m.price_eur):m.price)+'</div>':'')+'<div style="font-size:11px;color:#94a3b8">Details ansehen →</div></div>';
+    c.onclick=function(){ S.merchOpen=m.id; render(); };
+    if(isAdmin()){ var ar=document.createElement('div'); ar.style.cssText='display:flex;gap:6px;padding:0 12px 12px';
+      var t=document.createElement('button'); t.className='btn-sm btn-gray'; t.style.flex='1'; t.textContent=sold?'Wieder verfügbar':'Ausverkauft'; t.onclick=function(e){ e.stopPropagation(); admToggle('merch_items',m.id,'available',sold,'merch'); };
+      var xx=document.createElement('button'); xx.className='btn-sm btn-red-sm'; xx.textContent='🗑'; xx.onclick=function(e){ e.stopPropagation(); admDelete('merch_items',m.id,'merch'); };
+      ar.appendChild(t); ar.appendChild(xx); c.appendChild(ar); }
+    grid.appendChild(c);
+  });
+  d.appendChild(grid); return d;
+}
+function buildMerchModal(id){
+  var m=(S.merch||[]).filter(function(x){return String(x.id)===String(id);})[0]; if(!m){ S.merchOpen=null; return document.createElement('div'); }
+  var ov=document.createElement('div'); ov.className='modal-bg'; ov.style.zIndex='205';
+  var box=document.createElement('div'); box.className='modal-box'; box.style.cssText='max-width:520px;max-height:92vh;overflow-y:auto';
+  var close=function(){ S.merchOpen=null; render(); }; ov.onclick=function(e){ if(e.target===ov) close(); };
+  var x=document.createElement('button'); x.style.cssText='position:absolute;right:12px;top:8px;background:rgba(0,0,0,.5);color:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer;z-index:2'; x.textContent='✕'; x.setAttribute('aria-label','Schließen'); x.onclick=close;
+  box.style.position='relative'; box.appendChild(x);
+  box.appendChild(buildCarousel(itemImages(m),'m'+m.id));
+  var sold=m.available===false, hasP=m.price_eur!=null&&!isNaN(+m.price_eur), sizes=(m.sizes||'').split(',').map(function(s){return s.trim();}).filter(Boolean);
+  var info=document.createElement('div'); info.style.cssText='padding-top:14px';
+  info.innerHTML='<span class="badge b-blue">'+esc(m.category||'Merch')+'</span><h2 style="font-size:20px;font-weight:800;margin:8px 0 4px">'+esc(m.title)+'</h2>'+((hasP||m.price)?'<div style="font-size:22px;font-weight:800;color:#1d4ed8;margin-bottom:8px">'+esc(hasP?fmtEur(m.price_eur):m.price)+' <span style="font-size:11px;font-weight:600;color:#94a3b8">'+(SITE.op_kleinunternehmer?'(keine USt. gem. § 19 UStG)':'inkl. MwSt.')+' zzgl. Versand</span></div>':'')+(m.description?'<p style="font-size:13.5px;line-height:1.7;white-space:pre-wrap;margin:0 0 12px">'+esc(m.description)+'</p>':'');
+  box.appendChild(info);
+  var rows=[['🏭 Hergestellt / versendet von',m.supplier],['🚚 Lieferzeit',m.delivery],['📦 Versandkosten',fmtEur(SITE.shipping_eur)],['💳 Zahlungsarten',SITE.payment_options||'Werden im Checkout angezeigt'],['↩️ Rückgabe','14 Tage Widerrufsrecht (Ausnahme: personalisierte Artikel) – siehe AGB']].filter(function(r){return r[1];});
+  box.appendChild(mk('<div style="font-size:12px;line-height:1.6;background:'+dkc('#1e293b','#f8fafc')+';border-radius:10px;padding:10px 12px;margin-bottom:14px">'+rows.map(function(r){return '<div><b>'+r[0]+':</b> '+esc(r[1])+'</div>';}).join('')+'</div>'));
+  if(sold){ box.appendChild(mk('<div style="text-align:center;font-weight:800;color:#dc2626;padding:10px">Ausverkauft</div>')); }
+  else if(hasP){
+    var qty=S.qtyPick[m.id]||1, size=S.sizePick[m.id]||sizes[0]||'';
+    if(sizes.length){ var s=document.createElement('select'); s.className='wide-inp'; s.style.marginBottom='10px'; sizes.forEach(function(z){ var o=document.createElement('option'); o.value=z; o.textContent='Größe '+z; if(size===z)o.selected=true; s.appendChild(o); }); s.onchange=function(){ S.sizePick[m.id]=s.value; }; box.appendChild(s); }
+    var qr=document.createElement('div'); qr.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
+    qr.innerHTML='<b style="font-size:13px">Menge</b>'; var qc=document.createElement('div'); qc.style.cssText='display:flex;align-items:center;gap:12px';
+    var mi=document.createElement('button'); mi.className='btn-sm btn-gray'; mi.textContent='−'; mi.onclick=function(){ S.qtyPick[m.id]=Math.max(1,qty-1); render(); };
+    var pl=document.createElement('button'); pl.className='btn-sm btn-gray'; pl.textContent='+'; pl.onclick=function(){ S.qtyPick[m.id]=Math.min(20,qty+1); render(); };
+    qc.appendChild(mi); qc.appendChild(mk('<b style="min-width:20px;text-align:center">'+qty+'</b>')); qc.appendChild(pl); qr.appendChild(qc); box.appendChild(qr);
+    box.appendChild(mk('<div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:12px"><span>Summe</span><span>'+fmtEur(qty*m.price_eur)+'</span></div>'));
+    var add=document.createElement('button'); add.className='btn-blue'; add.style.cssText='width:100%;margin-bottom:8px'; add.textContent='🛒 In den Warenkorb'; add.onclick=function(){ S.qtyPick[m.id]=1; addToCart(m,sizes.length?(S.sizePick[m.id]||sizes[0]):'',qty); }; box.appendChild(add);
+  } else { box.appendChild(mk('<div style="text-align:center;color:#64748b;font-size:13px;padding:8px">Bald verfügbar</div>')); }
+  if(cartCount()>0){ var cb=document.createElement('button'); cb.className='btn-gray'; cb.style.cssText='width:100%'; cb.textContent='Warenkorb ('+cartCount()+') · '+fmtEur(cartSub())+' – Zur Kasse'; cb.onclick=function(){ S.merchOpen=null; S.cartOpen=true; render(); }; box.appendChild(cb); }
+  ov.appendChild(box); return ov;
+}
+
+// ---- Rechtliches: Betreiberangaben aus Admin, ergänzte Texte ----
+function applyOperator(){
+  var o=LEGAL_OPERATOR; o.email=SITE.op_email||CONTACT_MAIL;
+  if(SITE.op_name) o.name=SITE.op_name; if(SITE.op_street) o.street=SITE.op_street; if(SITE.op_city) o.city=SITE.op_city; if(SITE.op_represented) o.represented=SITE.op_represented;
+  LEGAL_DOCS=buildLegalDocs();
+}
+function opIncomplete(){ var o=LEGAL_OPERATOR; return /\[/.test(o.name+o.street+o.city); }
+function secOf(doc,start){ return doc.sections.filter(function(s){return s.h.indexOf(start)===0;})[0]; }
+function buildLegalDocs(){
+  var D=baseLegalDocs(), o=LEGAL_OPERATOR, a=D.agb, ds=D.datenschutz, s, i, mail=o.email;
+  var addr=o.name+'\n'+o.street+'\n'+o.city+', '+o.country;
+  a.updated=ds.updated='Stand: November 2026';
+  s=secOf(a,'4.'); s.p=s.p.replace('Für die datenschutzrechtliche Einwilligung gilt ergänzend Art. 8 DSGVO in Verbindung mit § 8 Abs. 1 der deutschen Umsetzung; maßgeblich ist insoweit das vollendete 16. Lebensjahr.','Für die datenschutzrechtliche Einwilligung gilt Art. 8 DSGVO; maßgeblich ist insoweit das vollendete 16. Lebensjahr. Verträge, insbesondere Bestellungen im Shop, können Personen unter 18 Jahren nur mit Zustimmung ihrer gesetzlichen Vertreter wirksam schließen (§§ 107 ff. BGB).');
+  s=secOf(a,'6.'); s.p+=`\n\nFür den Verkauf von Waren gelten ergänzend die Ziffern 6a und 6b. Für kostenpflichtige digitale Leistungen (z. B. ein Abonnement) gelten die bei Vertragsschluss angezeigten Preise, Laufzeiten und Kündigungsbedingungen. Verbrauchern steht ein gesetzliches Widerrufsrecht zu; bei digitalen Inhalten kann es unter den Voraussetzungen des § 356 Abs. 5 BGB vorzeitig erlöschen, wenn der Nutzer dem ausdrücklich zustimmt und die Kenntnisnahme bestätigt.`;
+  i=a.sections.indexOf(s)+1;
+  a.sections.splice(i,0,{h:'6a. Verkauf von Waren (Merchandise)',p:`Im Bereich „Merch“ bietet der Anbieter Waren (z. B. Abi-Kleidung und Andenken) zum Kauf an. Hersteller bzw. Versender des jeweiligen Artikels werden auf der Produktseite genannt; die Waren können im Auftrag des Anbieters durch Dritte hergestellt und versandt werden.\n\nVertragsschluss: Die Darstellung der Artikel ist kein bindendes Angebot. Mit dem Klick auf „Zahlungspflichtig bestellen“ gibst du ein verbindliches Kaufangebot ab. Der Vertrag kommt zustande, sobald der Anbieter die Bestellung per E-Mail bestätigt oder die Ware versendet. Eingabefehler kannst du vor Abschluss im Warenkorb korrigieren.\n\nPreise und Versand: Alle Preise sind Endpreise in Euro. `+(SITE.op_kleinunternehmer?'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet und ausgewiesen.':'Die Preise enthalten die gesetzliche Umsatzsteuer.')+` Versandkosten werden vor Abschluss der Bestellung ausgewiesen.\n\nZahlung: Es gelten die im Shop bzw. Checkout angebotenen Zahlungsarten. Der Kaufpreis ist mit Vertragsschluss fällig.\n\nLieferung: Die voraussichtliche Lieferzeit wird auf der Produktseite angegeben. Die Lieferung erfolgt an die vom Besteller angegebene Adresse im angegebenen Liefergebiet.\n\nEigentumsvorbehalt: Die Ware bleibt bis zur vollständigen Bezahlung Eigentum des Anbieters.\n\nMängelrechte: Es gelten die gesetzlichen Mängelrechte.\n\nBesteller unter 18 Jahren: Bestellungen sind nur mit Zustimmung der gesetzlichen Vertreter zulässig.`});
+  a.sections.splice(i+1,0,{h:'6b. Widerrufsbelehrung (Warenkauf)',p:`Widerrufsrecht\nDu hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem du oder ein von dir benannter Dritter, der nicht der Beförderer ist, die Waren in Besitz genommen hast bzw. hat. Werden mehrere Waren in einer Bestellung getrennt geliefert, beginnt die Frist mit Erhalt der letzten Ware.\n\nUm dein Widerrufsrecht auszuüben, musst du uns (`+addr.replace(/\n/g,', ')+`, E-Mail: `+mail+`) mittels einer eindeutigen Erklärung (z. B. Brief oder E-Mail) über deinen Entschluss, diesen Vertrag zu widerrufen, informieren. Du kannst dafür das untenstehende Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist. Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.\n\nFolgen des Widerrufs\nWenn du den Vertrag widerrufst, haben wir dir alle Zahlungen, die wir von dir erhalten haben, einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben, dass du eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung gewählt hast), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über deinen Widerruf bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das du bei der ursprünglichen Transaktion eingesetzt hast, es sei denn, mit dir wurde ausdrücklich etwas anderes vereinbart; in keinem Fall werden dir wegen dieser Rückzahlung Entgelte berechnet. Wir können die Rückzahlung verweigern, bis wir die Waren wieder zurückerhalten haben oder bis du den Nachweis erbracht hast, dass du die Waren zurückgesandt hast, je nachdem, welches der frühere Zeitpunkt ist.\n\nDu hast die Waren unverzüglich und in jedem Fall spätestens binnen vierzehn Tagen ab dem Tag, an dem du uns über den Widerruf unterrichtest, an uns zurückzusenden oder zu übergeben. Die Frist ist gewahrt, wenn du die Waren vor Ablauf der Frist absendest. Du trägst die unmittelbaren Kosten der Rücksendung der Waren. Du musst für einen etwaigen Wertverlust der Waren nur aufkommen, wenn dieser Wertverlust auf einen zum Prüfen der Beschaffenheit, Eigenschaften und Funktionsweise der Waren nicht notwendigen Umgang mit ihnen zurückzuführen ist.\n\nAusschluss des Widerrufsrechts\nDas Widerrufsrecht besteht nicht bei Waren, die nicht vorgefertigt sind und für deren Herstellung eine individuelle Auswahl oder Bestimmung durch den Verbraucher maßgeblich ist oder die eindeutig auf die persönlichen Bedürfnisse des Verbrauchers zugeschnitten sind (§ 312g Abs. 2 Nr. 1 BGB), etwa personalisierte Artikel.\n\nMuster-Widerrufsformular\n(Wenn du den Vertrag widerrufen willst, fülle dieses Formular aus und sende es zurück.)\nAn: `+addr.replace(/\n/g,', ')+`, E-Mail: `+mail+`\nHiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*): ______\nBestellt am (*) / erhalten am (*): ______\nName des/der Verbraucher(s): ______\nAnschrift des/der Verbraucher(s): ______\nDatum und Unterschrift (nur bei Mitteilung auf Papier): ______\n(*) Unzutreffendes streichen.`});
+  s=secOf(a,'10.'); s.p+=`\n\nDer Anbieter ist berechtigt, den Dienst jederzeit vorübergehend vollständig offline zu nehmen (z. B. bei technischen Fehlern oder Sicherheitsvorfällen). In dieser Zeit sind Nutzung und Anmeldung nicht möglich. Dringende Anliegen, wie die Kündigung eines Abonnements, die Löschung des Kontos oder Datenschutzanfragen, können jederzeit per E-Mail an `+mail+` gerichtet werden und werden auch während einer Sperrung bearbeitet.`;
+  s=secOf(a,'15.'); s.p=`Der Anbieter ist nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen (§ 36 VSBG).`;
+  // Datenschutz
+  s=secOf(ds,'4.'); s.p+=`\n\nH) BESTELLDATEN (nur bei Bestellungen im Shop) — Name, Lieferanschrift, E-Mail-Adresse, bestellte Artikel, Bestellsumme, Bestellstatus, Zahlungsreferenz, Zeitpunkt der Bestellung und der Bestätigung von AGB/Widerrufsbelehrung. Zweck: Abwicklung des Kaufvertrags, Zahlung, Herstellung und Versand, Buchhaltung. Speicherort: Datenbank des Backend-Dienstleisters; Weitergabe an Zahlungs-, Herstellungs- und Versandpartner nach Ziffer 6. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO (§ 147 AO, § 257 HGB). Dauer: bis zu zehn Jahre (steuer- und handelsrechtliche Aufbewahrungsfristen).\n\nI) KONTAKT PER E-MAIL — Wenn du uns schreibst (z. B. an `+mail+`), verarbeiten wir deine Angaben zur Bearbeitung der Anfrage. Rechtsgrundlage: Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO. Dauer: bis zur Erledigung der Anfrage, soweit keine Aufbewahrungspflichten bestehen.`;
+  s=secOf(ds,'6.'); var paras=s.p.split('\n\n');
+  paras=paras.map(function(p){
+    if(p.indexOf('1) HOSTING')===0) return p.replace('ein Content-Delivery-Network-Anbieter liefert','Cloudflare (Cloudflare, Inc., USA) liefert');
+    if(p.indexOf('2) AUTHENTIFIZIERUNG')===0) return p.replace('ein Backend-as-a-Service-Anbieter (Supabase)','Supabase (Supabase, Inc.)');
+    if(p.indexOf('3) SCHRIFTART')===0) return '3) SCHRIFTART — es wird die Standardschrift deines Geräts bzw. Systems verwendet. Es werden keine Schriftdateien von externen Servern geladen.';
+    return p; });
+  paras.push(`6) ZAHLUNGSDIENSTLEISTER (sobald Online-Zahlung aktiv ist) — Zahlungen werden über Stripe (Stripe Payments Europe, Ltd., Irland; ggf. Stripe, Inc., USA) abgewickelt. Dabei werden die zur Zahlung erforderlichen Daten (Name, E-Mail, Betrag, Zahlungsdaten) an Stripe übermittelt. Vollständige Zahlungsdaten (z. B. Kartennummern) erhalten wir nicht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.`);
+  paras.push(`7) HERSTELLUNGS- UND VERSANDPARTNER (bei Bestellungen) — Für Herstellung und Versand geben wir Name, Lieferanschrift und, soweit erforderlich, E-Mail an den auf der Produktseite genannten Partner bzw. Versanddienstleister weiter. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.`);
+  s.p=paras.join('\n\n');
+  s=secOf(ds,'9.'); s.p+=`\n\nIm lokalen Speicher deines Browsers werden außerdem gespeichert: Eingaben im Abiturnoten-Rechner (bei Nutzung ohne Konto), dein Warenkorb, die Bestätigung des Rechner-Hinweises, Dunkelmodus-Einstellung sowie bei Administratoren ein Sitzungsmerker. Diese Daten verlassen dein Gerät nicht, es sei denn, du bist angemeldet bzw. schließt eine Bestellung ab.`;
+  s=secOf(ds,'10.'); s.p+=`\n\nBestelldaten werden entsprechend den gesetzlichen Aufbewahrungspflichten bis zu zehn Jahre aufbewahrt (für die weitere Verarbeitung gesperrt) und danach gelöscht.`;
+  // Impressum
+  var sec=[{h:'Angaben gemäß § 5 DDG',p:addr+(/\[/.test(o.represented)?'':'\nVertreten durch: '+o.represented)},{h:'Kontakt',p:'E-Mail: '+mail+(SITE.op_phone?'\nTelefon: '+SITE.op_phone:'')}];
+  if(SITE.op_vat) sec.push({h:'Umsatzsteuer-ID',p:'Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: '+SITE.op_vat});
+  else if(SITE.op_kleinunternehmer) sec.push({h:'Umsatzsteuer',p:'Kleinunternehmer im Sinne von § 19 UStG – es wird keine Umsatzsteuer ausgewiesen.'});
+  sec.push({h:'Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV',p:addr});
+  sec.push({h:'Verbraucherstreitbeilegung',p:'Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.'});
+  sec.push({h:'Haftung für Inhalte und Links',p:'Wir erstellen die Inhalte mit größtmöglicher Sorgfalt, übernehmen aber keine Gewähr für Richtigkeit, Vollständigkeit und Aktualität – insbesondere nicht für Notenberechnungen, NC-Werte, Gehaltsangaben und KI-generierte Inhalte. Für Inhalte externer Links sind ausschließlich deren Betreiber verantwortlich; bei Bekanntwerden von Rechtsverletzungen entfernen wir solche Links umgehend.'});
+  sec.push({h:'Urheberrecht',p:'Die Inhalte dieser Seite unterliegen dem deutschen Urheberrecht. Vervielfältigung, Bearbeitung und Verbreitung außerhalb der Grenzen des Urheberrechts bedürfen der schriftlichen Zustimmung des Betreibers. Hinweise auf Rechtsverletzungen senden Sie bitte an die oben genannte E-Mail-Adresse.'});
+  D.impressum={title:'Impressum',updated:'Stand: November 2026',sections:sec};
+  return D;
+}
+applyOperator();
 
 async function hydrateFromSession(session){
   var u=session.user;
@@ -3315,6 +3466,7 @@ async function hydrateFromSession(session){
       var s=await sb.auth.getSession();
       if(s.data.session){
         await hydrateFromSession(s.data.session);
+        await enforceLock();
       }
     }
   }catch(e){
@@ -3332,6 +3484,7 @@ async function hydrateFromSession(session){
       }
       if(session && (!S.user || S.user.id!==session.user.id) && !profileLoaded){
         await hydrateFromSession(session);
+        await enforceLock();
         render();
       }
     });
