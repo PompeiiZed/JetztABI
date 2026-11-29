@@ -969,7 +969,7 @@ function buildAuth(){
     nameHint.textContent='Wird nur zur Begrüßung in der App verwendet. Ein Spitzname genügt – du musst deinen echten Namen nicht angeben.';
     box.appendChild(nameHint);
   }
-  emailField=field('E-Mail','email','deine@email.de');box.appendChild(emailField);
+  emailField=field('E-Mail','email','bijmaoliver@gmail.com');box.appendChild(emailField);
   pwField=field('Passwort','password','••••••••');box.appendChild(pwField);
   if(S.authMode==='register'){
     var tosRow=document.createElement('label');tosRow.style.cssText='display:flex;align-items:flex-start;gap:8px;margin:4px 0 14px;cursor:pointer;font-size:12.5px;color:#374151;line-height:1.5';
@@ -993,7 +993,7 @@ function buildAuth(){
     fpRow.appendChild(fpLink);box.appendChild(fpRow);
     var fpBox=document.createElement('div');fpBox.style.cssText='display:'+(S.forgotPwOpen?'block':'none')+';background:#f1f5f9;border-radius:10px;padding:12px;margin-bottom:14px';
     fpBox.innerHTML='<div style="font-size:12px;font-weight:700;margin-bottom:8px">Passwort zurücksetzen</div><div style="font-size:11px;color:#64748b;margin-bottom:8px">Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link/Code zum Zurücksetzen.</div>';
-    var fpEmail=document.createElement('input');fpEmail.type='email';fpEmail.placeholder='deine@email.de';fpEmail.className='wide-inp';fpEmail.style.marginBottom='8px';
+    var fpEmail=document.createElement('input');fpEmail.type='email';fpEmail.placeholder='bijmaoliver@gmail.com';fpEmail.className='wide-inp';fpEmail.style.marginBottom='8px';
     fpBox.appendChild(fpEmail);
     var fpMsg=document.createElement('div');fpMsg.style.cssText='font-size:12px;margin-bottom:8px;display:none';fpBox.appendChild(fpMsg);
     var fpBtnRow=mk('<div style="display:flex;gap:8px"></div>');
@@ -2794,7 +2794,7 @@ var ALT_PATHS=[
 
 // ==================== v2: UNI-SEITE, MERCH, MINIJOBS, GAST-RECHNER ====================
 // >>> Admin-Zugang: trage hier DEINE Login-E-Mail ein (nur diese sieht die Admin-Formulare). Echte Absicherung: RLS-Policy in supabase-setup.sql
-var ADMIN_EMAILS=['DEINE@EMAIL.DE'];
+var ADMIN_EMAILS=['bijmaoliver@gmail.com'];
 S.uniQ=S.uniQ||''; S.uniSort=S.uniSort||'emp'; S.merchCat='all'; S.jobCat='all'; S.jobType='all'; S.jobQ=''; S.jobCity=''; S.adm={}; S.admOpen={};
 
 function isAdmin(){ return !!(S.user&&!S.user.guest&&S.user.email&&ADMIN_EMAILS.some(function(a){return a.toLowerCase()===S.user.email.toLowerCase();})); }
